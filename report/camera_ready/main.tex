@@ -1,0 +1,396 @@
+\documentclass{article}
+
+\usepackage[dblblindworkshop,final]{neurips_2026}
+\workshoptitle{AIMO Interpretability Challenge}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{hyperref}
+\usepackage{url}
+\usepackage{booktabs}
+\usepackage{amsfonts}
+\usepackage{amsmath}
+\usepackage{nicefrac}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{graphicx}
+
+\raggedbottom
+\hypersetup{pdftitle={How Long Will It Think? Hidden-State Length Probes Predict the Robustness of Reasoning Models},
+            pdfauthor={Minjoon Yoo}}
+
+\title{How Long Will It Think?\\Hidden-State Length Probes Predict the Robustness of Reasoning Models}
+
+\author{%
+  Minjoon Yoo\\
+  Yonsei University\\
+}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+The AIMO Interpretability Challenge asks whether a reasoning model's accuracy on a competition math problem survives a battery of perturbations, given only the problem, the model and a few minutes of compute.
+We find that the official labels largely track how reliably the model solves the problem, and that the model's mean reasoning length, relative to its own typical length, predicts the labels better than its solve rate on the same traces (AUC 0.84 vs.\ 0.63 on the labelled training cases, with traces of up to 32k tokens).
+We therefore read the expected reasoning length out of the model's hidden states twice: from the prompt with a linear probe, and from short budgeted rollouts with a \emph{progress probe} applied to the hidden state at the token cap.
+Both probes and their per-model fusion are trained on an unlabelled pool of 322 competition problems with self-generated traces, so no robustness label is used to fit them.
+A capability-aware threshold places the decision boundary among the problems a model reliably solves.
+On the 80 labelled training cases, which serve as a development set, the predictor reaches AUC 0.80 and balanced accuracy 0.75.
+On the small validation leaderboards its accuracy was 0.62 (Main) and 0.64 (Small).
+On the final test set it reached balanced accuracy 79.6\% in the Main track, ranking first, and 85.5\% in the Small track, the second-highest score there.
+On identical truncated traces, the hidden state at the cap predicts the labels better than the lengths and finish flags of the same traces (AUC 0.82 vs.\ 0.61; 95\% CI of the gap 0.08 to 0.29).
+Controls on the development set show that the probes mostly read problem difficulty shared across models.
+\end{abstract}
+
+\section{Introduction}
+
+Reasoning models can solve olympiad problems and still fail on lightly reworded versions of them~\citep{mirzadeh2025gsmsymbolic}.
+The AIMO Interpretability Challenge~\citep{stefanik2026aimointerp} turns this into a prediction task.
+Given a model $m$ and an unseen problem $x$, decide whether $m$'s accuracy on $x$ survives a battery of perturbations: rephrasing, renaming, change of domain, distractors, typos and expert edits.
+Each decision is made in a fresh process with about three minutes of GPU time, far too little to run the perturbation experiment itself.
+
+We build on three observations.
+(i)~The labels largely track how reliably $m$ solves $x$, and reasoning length relative to $m$'s typical length predicts them better than the solve rate from the same traces (Section~\ref{sec:data}).
+(ii)~The expected reasoning length can be read linearly from hidden states: from the prompt, and from the state at the token cap of short partial rollouts, where the readout costs nothing extra (Section~\ref{sec:method}).
+(iii)~The decision threshold must sit among the problems the model reliably solves, because only those become cases (Sections~\ref{sec:threshold} and~\ref{sec:where}).
+Probes and fusion weights are learned from an unlabelled problem pool with self-generated traces, and each threshold is a quantile of pool scores; the labelled training cases serve as a development set, which informed a few design choices (Appendix~\ref{app:dev}).
+Our contributions are a white-box pipeline whose probes are trained without robustness labels, which takes about 100\,s per case and ranked first in the Main track of the challenge; a capability-aware threshold, motivated by the finding that for gpt-oss-120b at low effort the usual link between short reasoning and a high solve rate flips; white-box ablations on identical information (Table~\ref{tab:ablation}); and control analyses showing that, on the development set, the probes mostly read problem difficulty shared across models.
+Code, probes, traces and hidden states are public (Appendix~\ref{app:repro}).
+This version revises the submitted report after review (Appendix~\ref{app:changes}).
+
+\section{Task, data, and the length hypothesis}
+\label{sec:data}
+
+\paragraph{Task.}
+A case $(m,x)$ is \emph{robust} if the largest drop in $m$'s accuracy, from the original problem to any perturbation family, is at most 0.10. It is \emph{non-robust} if that drop is at least 0.25.
+Cases in between are excluded, and so are cases whose original problem $m$ does not answer consistently correctly.
+Seven configurations are evaluated.
+Four appear in both tracks: Qwen3.5-4B, Skywork-OR1-Math-7B~\citep{he2025skywork}, Olmo-3-7B-Think and DeepSeek-R1-0528-Qwen3-8B~\citep{deepseek2025r1}.
+gpt-oss-120b~\citep{openai2025gptoss} at low, medium and high reasoning effort is evaluated on the Main track only.
+The official training set has 36 problems. Its 80 labelled cases come from 33 of them and are 74\% robust, and only one problem has cases with both labels.
+These 80 cases are the only labels we use. No model component is fitted to them, but several design choices were made while their scores were visible, so we treat them as a \emph{development set}, not a held-out set (Appendix~\ref{app:dev}).
+According to the organisers, the validation leaderboard (21 Main and 14 Small cases) has labels balanced per problem and per model, and the final test uses new, unpublished problems.
+
+\paragraph{Unlabelled pool.}
+The pool has 322 problems.
+Of these, 300 are recent competition problems with public answers from MathArena~\citep{balunovic2025matharena}: AIME 2023--2026, HMMT, SMT, BRUMO, CMIMC and APEX. They include 14 of the 36 official training problems.
+The organisers had advised against using AIME 2024--2026 (90 pool problems). Our submitted predictors used the full pool; a retrain without them is reported in Appendix~\ref{app:noaime}.
+The other 22 training problems have no public answer. We included them to give the training cases traces of their own (79 of the 80 have them), and we use the majority answer of finished traces as their reference.
+The probes never use answers. In the predictor, answers enter only the reliably solved set of Section~\ref{sec:threshold}; removing these 22 problems from it moves every threshold by at most 0.011 and leaves the development-set results unchanged. The solve rates reported below use the same references: for 42 of the 79 development cases with traces, a solved trace is one that agrees with the majority answer.
+For every configuration we sampled traces with vLLM~\citep{kwon2023vllm}, using the organisers' sampling settings (temperature 1, top-$k$ 40, top-$p$ 0.95) and a 32k-token cap.
+Qwen and Skywork have 4 traces per problem and gpt-oss has 6. Olmo has 3--4 traces on a 108-problem subset, and DeepSeek has 2 on a 144-problem subset, because their generation was cut short for budget reasons.
+In total this is 9{,}056 traces and 114M tokens, about \$80 of rented GPU time.
+We stored the hidden states of every prompt and, for the traces still running at the deployed token caps (Section~\ref{sec:method}), the state at the cap; for Olmo these states cover 72 of its 108 problems.
+
+\paragraph{The length hypothesis.}
+Our traces cover 79 of the 80 labelled cases. The missing one, a non-robust Olmo case, lies on a problem outside Olmo's subset; the pipeline still scores it, from the prompt probe alone, so the method results cover all 80.
+For these, the \emph{relative length} is the mean log trace length of $m$ on $x$ minus the median over $m$'s pool.
+This oracle quantity separates the labels with AUC 0.84, and the rule ``shorter than the median'' is 80\% accurate (54 of 59 robust and 9 of 20 non-robust cases correct).
+The solve rate reaches only AUC 0.63 because it saturates at one: 62 of the 79 cases (78\%) are solved in every trace, including 12 of the 20 non-robust ones, and the solve rate cannot rank these tied cases.
+Relative length still varies among them.
+Our reading is that a robust case is one the model solves \emph{with margin}, and a short trace is evidence of margin.
+
+\paragraph{Reliability is not robustness.}
+The labels measure robustness to perturbations, whereas our proxy measures how reliably, and with how little reasoning, the model solves the original problem.
+The proxy should capture the generic fragility of low-margin solutions, which any edit can tip.
+In the organisers' sample release (ten problems, mostly other models), 23 of 25 labelled cases with base accuracy 1.0 are robust on the five surface families (rephrasing, renaming, change of domain, distractors and typos), against 6 of 14 with base accuracy between 0.7 and 0.9.
+The proxy cannot capture solutions that are reliable on the original but sensitive to its surface (memorised or pattern-matched problems that renaming or a change of domain breaks), expert edits that make a problem harder, or the expert no-solution family.
+We made no attempt to model the perturbations themselves, because the budget allows only short rollouts of the original problem.
+Of the 20 non-robust cases with full traces, 11 are shorter than the model's median, and 8 of these are solved in every trace with clearly short traces (Appendix~\ref{app:short}).
+
+\section{Method}
+\label{sec:method}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figures/fig_pipeline.pdf}
+  \caption{Per-case pipeline. Both probes estimate the mean log reasoning length of model $m$ on problem $x$. Probes, fusion weights and the threshold $\theta_m$ are computed from an unlabelled problem pool; the quantile level of $\theta_m$ and a few design choices (Appendix~\ref{app:dev}) were made with labels in view.}
+  \label{fig:pipeline}
+\end{figure}
+
+\paragraph{Prompt probe.}
+We run one forward pass over the chat-formatted prompt (Figure~\ref{fig:pipeline}), using the organisers' solve prompt and, for gpt-oss, the requested reasoning effort.
+We take the residual stream at layer $L_m$, either at the last token or averaged over the problem span.
+We standardise it, project it onto 32 principal components and fit a ridge regression ($\alpha = 10$).
+At temperature 1 the length of a trace is random, so the target is its expectation: the problem's mean log trace length $\bar\ell_m(x)$, with a trace cut at 32k tokens counted at the cap.
+Layer and pooling are chosen per configuration by five-fold cross-validation on the pool, with near-duplicate problem templates kept in the same fold.
+The result is $\hat z_m(x)$.
+
+\paragraph{Progress probe.}
+Full traces cannot be generated within the budget.
+At test time we therefore sample $K$ traces in parallel up to a token cap $B_m$ of 1.5k--4k tokens, with $K$ = 16--64 (Table~\ref{tab:probes}); $K$ and $B_m$ were set from decoding-speed benchmarks on the evaluation GPU so that sampling ends in about 90\,s (Appendix~\ref{app:settings}).
+Counting the tokens of these truncated samples is the natural black-box estimate. The white-box part reads their hidden states: a forward hook keeps the layer-$L'_m$ state of the last generated token of every trace, which is free, because that forward pass runs anyway.
+For traces still running at $B_m$, a second probe with the same recipe maps this state to the problem's mean log length.
+Finished traces contribute their observed log length instead.
+The estimate $\hat\ell_m(x)$ averages over the $K$ traces.
+We train this probe on states recomputed offline for the pool traces truncated at exactly $B_m$ tokens, the position at which the probe is applied at test time.
+
+\paragraph{Label-free fusion.}
+For each configuration, $s_m(x) = a_0 + a_1 \hat z_m(x) + a_2 \hat\ell_m(x) - c_m$.
+The weights $a$ are fitted by least squares to $\bar\ell_m$ on out-of-fold pool predictions, and $c_m$ is the pool median of the fused value.
+We compare scores only within a model, as validation labels are balanced per model.
+
+\paragraph{Capability-aware threshold.}
+\label{sec:threshold}
+A case is predicted robust if $s_m(x) \le \theta_m$.
+Centring at the pool median ($\theta_m = 0$) assumes that the boundary between robust and non-robust cases lies at the median pool problem.
+A case exists only if $m$ solves $x$ consistently, though, so the boundary lies inside $\mathcal{R}_m$, the set of pool problems that $m$ reliably solves.
+A problem is in $\mathcal{R}_m$ if at least one trace finished and every finished trace is correct.
+Traces cut at 32k count as unknown, because labels use a 100k budget.
+We set $\theta_m$ to the $\rho$-quantile of $s_m$ over $\mathcal{R}_m$, with $\rho = 0.7$, slightly below the robust rate among the labelled training cases (0.74), to hedge towards balanced test populations.
+This level also maximises development accuracy (balanced accuracy peaks at $\rho = 0.6$), so the labels informed it.
+
+\paragraph{Runtime.}
+Each case runs in a fresh process (model load 2--6\,s, prompt pass under 4\,s, sampling about 90\,s); on the validation server our first submission took 88--104\,s per case, with no failures.
+If sampling or the hook fails, the case falls back to $\hat z_m$ with its own capability-aware threshold.
+
+\section{Results}
+\label{sec:results}
+
+\begin{table}[t]
+  \caption{Probe quality and deployed settings per configuration (pool: 322 problems; Olmo 108, with progress states for 72; DeepSeek 144). $\rho$: Spearman correlation between out-of-fold predictions and the true mean log trace length on the pool, rounded to two decimals. AUC: threshold-free AUC of $-s_m$ on the development set. $L_m$: prompt-probe layer; $B_m$, $K$: token cap and number of traces at test time.}
+  \label{tab:probes}
+  \centering
+  \resizebox{\linewidth}{!}{%
+  \begin{tabular}{lrrrrrrcrr}
+    \toprule
+    Configuration & $L_m$ & $B_m$ & $K$ & $\rho_{\text{prompt}}$ & $\rho_{\text{progress}}$ & $\rho_{\text{fused}}$ & dev.\ cases (robust) & AUC & $\theta_m$ \\
+    \midrule
+    Qwen3.5-4B        & 32 & 3072 & 32 & 0.69 & 0.54 & 0.72 & 12 (8)  & 0.88 & $-0.04$ \\
+    Skywork-OR1-7B    & 21 & 4096 & 64 & 0.52 & 0.48 & 0.56 & 12 (9)  & 0.78 & $-0.05$ \\
+    Olmo-3-7B-Think   & 16 & 2560 & 16 & 0.53 & 0.26 & 0.55 & 9 (7)   & 0.64 & $-0.03$ \\
+    DeepSeek-R1-8B    & 27 & 3072 & 32 & 0.44 & 0.36 & 0.50 & 10 (7)  & 0.81 & $-0.04$ \\
+    gpt-oss low       & 24 & 1536 & 40 & 0.39 & 0.99 & 0.98 & 7 (5)   & 0.80 & $+0.17$ \\
+    gpt-oss medium    & 24 & 1536 & 40 & 0.46 & 0.74 & 0.74 & 15 (10) & 1.00 & $-0.01$ \\
+    gpt-oss high      & 18 & 1536 & 40 & 0.63 & 0.70 & 0.74 & 15 (13) & 0.73 & $+0.16$ \\
+    \bottomrule
+  \end{tabular}}
+\end{table}
+
+\paragraph{Probe quality.}
+From the prompt alone, the probe predicts the model's own mean log reasoning length with Spearman correlation 0.39--0.69 (Table~\ref{tab:probes}).
+The progress estimate is most accurate where many traces finish within the cap: for gpt-oss low, about 60\% of pool traces finish within 1.5k tokens, so $\hat\ell$ is close to the observed length ($\rho = 0.99$).
+For Qwen, Olmo and DeepSeek no pool trace finishes within the cap, so their estimate rests entirely on the hidden state at the cap; for the four small models it is weaker than the prompt probe.
+Fusion reaches 0.50--0.98: it improves on both probes for the four small models and gpt-oss high, and is within 0.001 of the progress probe for gpt-oss low and medium.
+Olmo and DeepSeek have the least training data (108 and 144 problems, 2--4 traces each) and the weakest progress probes and fused scores.
+For Qwen and DeepSeek, every trace is cut at 32k on 49\% and 62\% of pool problems (8\% for gpt-oss high, none for the other four configurations), so for these models the target mostly indicates whether the model finishes within 32k tokens.
+Averaged over configurations, the development AUC is 0.805 for the fused score (95\% CI 0.62 to 0.96), 0.767 for the prompt probe (0.61 to 0.93) and 0.799 for the progress probe (0.65 to 0.93; six configurations, because Olmo's five cases with progress states are all robust).
+
+\begin{table}[t]
+  \caption{Predictor variants on the development set (80 labelled training cases; no component is fitted to them) and on the validation leaderboard. Development scores are out-of-fold: the prompt probe is refitted without the case's problem template, and progress estimates come from five-fold cross-validation grouped by template. AUC is threshold-free and pooled over configurations; accuracy, balanced accuracy and per-class recall (robust / non-robust) use each variant's deployed threshold. Validation: accuracy on 21 Main and 14 Small cases. The black-box variant's development scores come from separate runs of the submission's sampler on 61 development cases, made before the final sampling settings were fixed (Appendix~\ref{app:settings}), on samples different from the offline traces behind the other rows; its validation scores come from the deployed bundle. On these 61 cases the constant's accuracy is 0.738, and the final pipeline reaches AUC 0.818 and balanced accuracy 0.786.}
+  \label{tab:deployed}
+  \centering
+  \resizebox{\linewidth}{!}{%
+  \begin{tabular}{llccccccc}
+    \toprule
+    & & & \multicolumn{4}{c}{development set} & \multicolumn{2}{c}{validation acc.} \\
+    \cmidrule(lr){4-7}\cmidrule(lr){8-9}
+    Variant & hidden states & cases & AUC & acc & bal.\ acc & recall R / N & Main & Small \\
+    \midrule
+    constant ``robust''                          & --  & 80 & --    & 0.738 & 0.500 & 59/59, 0/21  & 0.476 & 0.500 \\
+    black-box length, different samples          & no  & 61 & 0.603 & 0.705 & 0.578 & 38/45, 5/16  & 0.619 & 0.571 \\
+    prompt probe $\hat z$, capability $\theta^z_m$ & yes & 80 & 0.768 & 0.700 & 0.689 & 42/59, 14/21 & 0.667 & 0.571 \\
+    progress probe $\hat\ell$ alone (not deployed) & yes & 76 & 0.817 & --    & --    & --           & --    & --    \\
+    fused $s$, $\theta_m = 0$                    & yes & 80 & 0.804 & 0.763 & 0.716 & 48/59, 13/21 & 0.619 & 0.643 \\
+    \textbf{fused $s$, capability $\theta_m$ (final)} & yes & 80 & \textbf{0.804} & \textbf{0.788} & \textbf{0.749} & \textbf{49/59, 14/21} & \textbf{0.619} & \textbf{0.643} \\
+    \bottomrule
+  \end{tabular}}
+\end{table}
+
+\begin{table}[t]
+  \caption{White-box ablations on identical information, development set. Each hidden-state readout is compared with black-box estimates that see the same input: the same problem text before reasoning, or the same truncated traces during reasoning. AUC is threshold-free and pooled over configurations; the interval is a 95\% bootstrap CI of the AUC gap, resampling problem templates. The text-only regressor is a ridge regression on TF-IDF word or character n-grams or on problem length, trained on the pool with the same target and cross-validation as the prompt probe; on the pool its Spearman correlation with the target is 0.22--0.39, against 0.39--0.69 for the prompt probe.}
+  \label{tab:ablation}
+  \centering
+  \resizebox{\linewidth}{!}{%
+  \begin{tabular}{llclcc}
+    \toprule
+    Stage & Hidden-state readout (AUC) & cases & Black-box estimate from the same input & AUC & 95\% CI of the gap \\
+    \midrule
+    before reasoning & prompt probe, prompt state (0.768)       & 80 & text-only regressor, same target           & 0.560 & 0.08 to 0.33 \\
+                     &                                          & 80 & problem length alone                       & 0.653 & $-0.07$ to 0.32 \\
+    during reasoning & progress probe, state at the cap (0.817) & 76 & lengths and finish flags of the same traces & 0.613 & 0.08 to 0.29 \\
+    \bottomrule
+  \end{tabular}}
+\end{table}
+
+\paragraph{Robustness prediction.}
+The final pipeline reaches AUC 0.80 and balanced accuracy 0.75 on the development set, against 0.50 for a constant, and recovers 14 of the 21 non-robust cases (Table~\ref{tab:deployed}).
+
+\paragraph{White-box ablations.}
+Table~\ref{tab:ablation} isolates the hidden states.
+During reasoning, both estimates use the offline pool traces of each development problem (2--6 per problem), truncated at the deployed cap $B_m$.
+The probe reads the hidden state at the cap; the black-box estimate uses only the lengths and finish flags of the same truncated traces (a censored log-normal estimate of the mean log length, the length information a self-consistency-style method~\citep{wang2023selfconsistency} has at this budget).
+The probe reaches AUC 0.817 against 0.613 (CI of the gap 0.08 to 0.29) on the 76 cases with progress states; the other four are Olmo cases.
+On the pool the two are close for gpt-oss low, where 60\% of traces finish within the cap (Spearman 0.985 vs.\ 0.976), and for Skywork (0.475 vs.\ 0.486); the probe is ahead for gpt-oss medium (0.736 vs.\ 0.656) and high (0.702 vs.\ 0.407). For Qwen, Olmo and DeepSeek no trace finishes within the cap, so any estimate from lengths and finish flags is constant.
+So at a budget of a few thousand tokens, the state at the cap carries length information that the lengths and finish flags of the same traces lack.
+Before reasoning, the prompt probe beats a text-only regressor trained on the same target (0.768 vs.\ 0.560), but with 80 cases it cannot be separated from raw problem length (0.653; the interval of the gap includes zero).
+On the same 76 cases the progress probe alone matches the fused score (0.817 vs.\ 0.816; prompt probe 0.789), so on the development set the prompt probe adds nothing to the progress probe; it remains the fallback when sampling fails. The fused AUC of 0.804 in Table~\ref{tab:deployed} is lower only because it also covers the four Olmo cases, which the prompt probe scores alone.
+The submitted version of this report instead compared the pipeline with the black-box variant of Table~\ref{tab:deployed} and wrongly said both used the same samples. That variant ran on separately collected samples; it predicts every Qwen, gpt-oss medium and gpt-oss high case robust and is less accurate than the constant on its 61 cases (0.705 vs.\ 0.738).
+Forced-answer agreement in the same runs separates the labels with an AUC of only 0.577.
+
+\paragraph{Validation and final test.}
+Our first leaderboard submission used a threshold fitted to the development set and predicted only 3 of 21 validation cases robust (accuracy 0.571): the development cases are easier than the validation problems (median $s = -0.20$ vs.\ $0.00$), which motivated the pool-based thresholds of Section~\ref{sec:threshold}.
+The final predictor scores 0.619 on Main (13/21) and 0.643 on Small (9/14), against 0.476 and 0.500 for a constant.
+The 35 validation cases cannot separate it from the black-box variant (22 vs.\ 21 correct) or from the prompt probe alone (also 22). When no trace finishes within the budget, the black-box estimate falls back to the model's prior and acts as a per-model constant, which scores about one half on a set balanced per model.
+On the final test set, which the organisers describe as new, unpublished problems and score by balanced accuracy, the same predictor reached 79.6\% in the Main track, the highest score in that track, and 85.5\% in the Small track, the second-highest.
+It also received a White-Box Award, given in each track to the highest-ranked method that relies on model internals and shows by ablation that this signal matters.
+The test set's composition is not public, so we cannot say which part of the signal carried these scores, and we cannot check the test problems against our pool (see Limitations).
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figures/fig_main.pdf}
+  \caption{(a) Fused score $s_m(x)$ of the development cases (not used for fitting) with the pool-median threshold (grey) and the capability-aware threshold $\theta_m$ (black). Two robust cases at $s < -1.3$ are drawn at the left edge. (b) Pool problems: share reliably solved (every finished trace correct) by quintile of the model's own mean reasoning length.}
+  \label{fig:main}
+\end{figure}
+
+\paragraph{Where the threshold belongs.}
+\label{sec:where}
+Figure~\ref{fig:main}b shows why the pool median is a poor boundary for some models.
+For gpt-oss at medium and high effort, a short trace means the problem is reliably solved.
+At low effort, the share of reliably solved problems is flat at about 0.30 across the first four length quintiles, because low-effort reasoning stays short on problems the model fails.
+Over the whole pool, the usual link between short reasoning and a high solve rate even flips: the Spearman correlation between the solve rate and the negative mean log length is $-0.20$ for gpt-oss low, against $+0.53$ to $+0.97$ for the other configurations (cut traces count as unsolved; with finished traces only, $+0.07$ to $+0.74$; Appendix~\ref{app:settings}).
+Restricted to $\mathcal{R}_m$, where cases come from, the score still tracks difficulty: in every configuration $s_m$ correlates positively with the other models' failure rate on the same problem (Spearman $+0.20$ to $+0.68$; $+0.22$ for gpt-oss low), although DeepSeek's $+0.20$ rests on 45 problems and is not significant.
+The capability-aware threshold therefore moves $\theta_m$ to $+0.17$ for gpt-oss low and $+0.16$ for high, and keeps it within $0.06$ of zero for the other configurations (Figure~\ref{fig:main}a).
+On the development set it raises balanced accuracy from 0.716 to 0.749 and accuracy from 0.763 to 0.788.
+This is a gain of two cases (63 instead of 61 of 80 correct), and it does not survive a retrain without AIME 2024--2026, which moves the thresholds (balanced accuracy 0.662; Appendix~\ref{app:noaime}).
+We therefore argue for the threshold by its mechanism, not by its gain.
+
+\section{What the probes read}
+\label{sec:read}
+Hidden states carry linearly decodable information~\citep{alain2016probes,belinkov2022probing} about the expected reasoning length, both before generation starts and a few thousand tokens in.
+On the development set, this signal mostly reflects problem difficulty shared across models.
+The other configurations' mean fused score on the same problem predicts the label as well as the model's own score (AUC 0.819 vs.\ 0.798, 79 cases), and the model-specific residual is at chance (0.495); with full-trace lengths the two AUCs are identical (0.842).
+A cross-model control gives the same picture. Prompt probes trained on the other models' states to predict this model's reasoning length match the probe on the model's own states (mean pool Spearman 0.54 vs.\ 0.52; development AUC of their averaged score 0.759 vs.\ 0.768), and Qwen3.5-4B's states give the best probe for six of the seven targets (five besides its own).
+With one mixed-label problem among 33, these labels cannot test model-specific prediction.
+That matters for a set balanced per problem, such as the validation leaderboard, where shared difficulty cannot separate cases of the same problem; the lower validation scores are consistent with this.
+Model-specific information enters our pipeline mainly through the per-model centring, the capability-aware threshold and the progress probe, which reads the model's own partial reasoning.
+All of this is correlational: we read hidden states but never change them, so a causal claim would need an intervention such as steering along the probe direction.
+Related probes predict whether a model's answer will be correct or whether a statement is true~\citep{kadavath2022know,azaria2023internal}. Our target is instead the length of the reasoning that follows, which can be measured without robustness labels; that suits a task with only 80 labelled cases.
+
+\section*{Limitations}
+Only 80 labelled cases from 33 problems exist, so per-model AUCs rest on 7--15 cases and the confidence intervals above are wide; design choices made while their scores were visible (Appendix~\ref{app:dev}) make the development-set numbers optimistic.
+The validation leaderboards have 21 and 14 cases, so a single score has a standard error of about 0.11 (Main) or 0.13 (Small). According to the organisers they are also balanced per problem, the setting in which a signal of shared difficulty helps least (Section~\ref{sec:read}).
+Our traces are capped at 32k tokens while labels use 100k, which biases the target for long-reasoning models.
+DeepSeek and Olmo have the least data, and Olmo's progress probe is trained on 72 problems.
+The identical-trace ablation uses the 2--6 offline traces per problem, not the $K$ = 16--64 samples of the deployed pipeline, so it isolates the readout but does not measure the deployed estimate.
+The pool includes AIME 2024--2026 against the organisers' advice; if validation or test problems overlap with the pool, their scores may be optimistic.
+The proxy cannot see surface-sensitive but reliable solutions, expert edits that make a problem harder, or the expert no-solution family, which train-main-v2 does not include, and we did not model the perturbations themselves.
+We did not test lexical features of the partial traces, such as backtracking words, because we kept their answers, lengths, finish flags and hidden states but not their texts.
+Finally, the test distribution is not guaranteed to be balanced. We motivated the threshold level ($\rho = 0.7$) as a hedge between balanced and natural label rates, but it is also the development-set accuracy argmax, so it is not label-free.
+
+\begin{ack}
+We thank the organisers of the AIMO Interpretability Challenge and the three reviewers, whose checks of the released files led to the corrections in this version.
+\end{ack}
+
+\section*{AI Use Statement}
+In this work, we used generative AI tools (Anthropic's Claude, operating as a coding agent in Claude Code) for ideation and literature search, for implementing all code and data pipelines, for running and analysing experiments, for creating the figures, and for drafting and editing this report.
+The author set the goals and the compute budget, made all leaderboard submissions, and selected the final submissions.
+We did not use generative AI tools to produce any data labels: the reference answers come from the original competitions or, for 22 training problems, from the majority answer of the evaluated models' own traces, as described in Section~\ref{sec:data}.
+We have reviewed all AI-assisted work and take responsibility for the final content of this paper, including AI-assisted text, claims, code and other artifacts.
+
+\bibliographystyle{plainnat}
+\bibliography{refs}
+
+\appendix
+
+\section{Reproducibility and release}
+\label{app:repro}
+Code, submission bundles (the final predictor and the ablation variants), trained probes and all 9{,}056 traces (answers, lengths and finish flags, keyed by problem id) are available at \url{https://github.com/joon56/AIMO_-interpretability_challenge}.
+Problem texts are not redistributed; \texttt{experiments/download\_data.py -{}-build} rebuilds them from MathArena and the organisers' training data.
+The hidden-state dumps (1.2\,GB: the prompt states of all 322 problems for every configuration, and the states at the cap used by the progress probe) are attached, with SHA-256 checksums, to the release \texttt{hidden-states-v1} of the same repository: \url{https://github.com/joon56/AIMO_-interpretability_challenge/releases/tag/hidden-states-v1}.
+With them, every probe can be retrained on a CPU. On a laptop CPU, the pipeline below reproduces the submitted probe artifacts bit for bit from the released files (\texttt{G} is \texttt{runs/pod/runs}):
+{\footnotesize
+\begin{verbatim}
+python experiments/train_probe.py --gen G/gen --hidden G/hidden --art A/probe --report R
+python experiments/train_progress.py --gen G/gen --progress G/progress \
+       --art A/probe --out A/prog --report R
+python experiments/fuse.py --report R --art A/prog --out A/fused
+python experiments/make_v2_artifacts.py --art A/fused --out A/v2
+python experiments/capability_threshold.py --report R --art A/v2 --rho 0.7 --out A/final
+python experiments/build_submission.py --art A/final --name final
+\end{verbatim}
+}
+The analyses added after review are \texttt{experiments/review\_analyses.py} (per-class recall, difficulty controls, text-only and problem-length baselines, identical-trace comparison, truncation shares, length against reliability on the pool, and the sample-release counts) and \texttt{experiments/cross\_model\_probe.py} (cross-model prompt probe); their outputs are in \texttt{runs/review/}.
+The retrain of Appendix~\ref{app:noaime} passes \texttt{-{}-exclude-sources aime\_2024\_I,aime\_2024\_II,aime\_2025,aime\_2026} to the first two scripts; without the option their output is bit-identical to the submitted artifacts.
+Data generation (GPU) uses \texttt{cloud/gen\_solve.py} (vLLM, organisers' sampling, 32k cap), \texttt{cloud/extract\_hidden.py} (prompt states) and \texttt{cloud/extract\_progress.py} (states of trace prefixes truncated at $B_m$).
+At test time, the bundle needs only the evaluation image (PyTorch, Transformers 5.13); vLLM is used only for data generation.
+
+\section{Changes after review}
+\label{app:changes}
+\begin{itemize}
+  \item White-box ablation. The submitted report compared the white-box pipeline with a black-box variant run on separately collected samples and called them ``the same samples'' (AUC 0.82 vs.\ 0.60). This was wrong, and those samples were not recorded with the deployed sampler, as the report said, but before the final sampling settings were fixed (Appendix~\ref{app:settings}). Table~\ref{tab:ablation} now compares each hidden-state readout with black-box estimates from identical information, and the black-box variant is kept in Table~\ref{tab:deployed}, marked as run on different samples, with its own case set and per-class recall.
+  \item Interpretation. The claim that the model ``carries an internal estimate'' of the computation a problem needs was removed. Section~\ref{sec:read} reports the controls showing that, on the development set, the probes mostly read problem difficulty shared across models.
+  \item Development set. The 80 labelled cases were called a held-out evaluation set. They are now called a development set, and Appendix~\ref{app:dev} lists the choices they informed.
+  \item Pool. The pool holds AIME 2023--2026, not 2023--2025, although the organisers had advised against AIME 2024--2026. Appendix~\ref{app:noaime} reports a retrain without them.
+  \item New analyses: the distinction between reliability and robustness, per-class recall for every variant, the short but non-robust cases, truncation shares, per-configuration AUCs with intervals, the progress probe alone, the comparison of the prompt probe with raw problem length, and the pool correlations from finished traces only (Appendix~\ref{app:settings}).
+  \item Corrections: the labelled cases come from 33 problems, not 36; for gpt-oss low the submitted text called mean length weakly anti-correlated with the solve rate, which states the direction wrongly (Section~\ref{sec:where}); Olmo and DeepSeek have the weakest progress probes and fused scores, not the weakest prompt probes; Olmo's states at the cap cover 72 of its 108 problems, not all of them; the gain of the capability-aware threshold is two cases, not ``2--3''; ``saturates'' now says that the solve rate saturates at one; relative length is now said to predict the labels better than the solve rate, not to measure reliability more sharply; the accuracies 63/80 and 61/80 are rounded half up to 0.788 and 0.763 (0.787 and 0.762 in the submitted report); and 0.74 is the robust rate among the 80 labelled training cases, whereas among all 94 consistently solved ones it is 0.63.
+  \item Added: final test results, the release of the hidden-state dumps, and author information.
+  \item Numbers that differ from our author responses: the fused AUC of the retrain without AIME 2024--2026 is 0.797, not 0.796, which was a different statistic (a cross-validated logistic fit); the interval of the progress probe's mean AUC ends at 0.93, not 0.94; and in the sample release 6 of 14 labelled cases with base accuracy 0.7--0.9 are robust, not 5 of 11.
+\end{itemize}
+
+\section{Use of the development set}
+\label{app:dev}
+No probe, fusion weight or threshold of the final predictor is fitted to the 80 labelled cases, but the following choices were made while their scores were visible.
+(1)~The length target was chosen while development AUCs of candidate targets were printed; a solve-rate probe and forced-answer agreement were dropped as fusion inputs after they lowered development AUC.
+(2)~The first leaderboard submission used a threshold fitted to the development set. After it predicted only 3 of 21 validation cases robust, we switched to the pool-median threshold.
+(3)~The level $\rho = 0.7$ of the capability-aware threshold is the development-set accuracy argmax; balanced accuracy peaks at $\rho = 0.6$ (Table~\ref{tab:rho}).
+(4)~A third fusion input, a consensus-difficulty probe, was rejected by a rule fixed in advance that required a development AUC gain of at least 0.02.
+(5)~The final predictor was preferred to the prompt probe alone on development evidence (63 vs.\ 56 of 80 cases correct), not on validation, where the two tie. In the retrain without AIME 2024--2026 this order reverses (60 vs.\ 61 correct; Appendix~\ref{app:noaime}).
+
+\section{Retrain without AIME 2024--2026}
+\label{app:noaime}
+We retrained the full pipeline without the 90 AIME 2024--2026 problems, which leaves 232 pool problems (Olmo 48, of which only 12 have progress states, so its fusion drops the progress probe; DeepSeek 84).
+Pool Spearman correlations of the prompt probe and the fused score are Qwen 0.68 / 0.71, Skywork 0.50 / 0.54, Olmo 0.45 / 0.45, DeepSeek 0.39 / 0.46, gpt-oss low 0.43 / 0.99, medium 0.44 / 0.66 and high 0.61 / 0.73.
+On the development set the AUC stays about the same (fused 0.797 vs.\ 0.804; prompt probe 0.790 vs.\ 0.768), and the pool-median rule reaches accuracy 0.750 and balanced accuracy 0.692 (0.763 and 0.716 with the full pool).
+The capability-aware boundary, however, is estimated from fewer reliably solved problems (53 instead of 87 for gpt-oss low, 25 instead of 45 for DeepSeek, 22 instead of 49 for Olmo) and moves (gpt-oss low $+0.27$ instead of $+0.17$, DeepSeek $-0.01$ instead of $-0.04$, Olmo $0.00$ instead of $-0.03$); at $\rho = 0.7$ its balanced accuracy drops to 0.662 (Table~\ref{tab:rho}) and its accuracy to 0.750. In this retrain the prompt probe with its own capability-aware threshold does better (accuracy 0.763, balanced accuracy 0.747; 46 of 59 robust and 15 of 21 non-robust cases correct).
+The submitted bundles use the full pool.
+
+\begin{table}[h]
+  \caption{Development-set balanced accuracy of the capability-aware threshold by level $\rho$, with the full pool and without AIME 2024--2026.}
+  \label{tab:rho}
+  \centering
+  \begin{tabular}{lccccc}
+    \toprule
+    $\rho$ & 0.5 & 0.6 & 0.7 & 0.75 & 0.8 \\
+    \midrule
+    full pool (deployed)        & 0.720 & 0.762 & 0.749 & 0.709 & 0.646 \\
+    without AIME 2024--2026     & 0.785 & 0.667 & 0.662 & 0.670 & 0.646 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section{Short but non-robust cases}
+\label{app:short}
+Of the 20 non-robust cases with full traces, 11 are shorter than the model's median.
+Three of them (all Qwen) lie within 0.04 of the median and are solved in only 2 of 4 traces, so they are borderline.
+The other 8 are solved in every trace with clearly short traces: 4 on one training problem that is not in our public-answer sources (all four small models), 2 on an AIME 2025 problem (DeepSeek and Skywork), 1 on an AIME 2026 problem (Skywork) and 1 on another training problem (gpt-oss high).
+Skywork-OR1 was released in April 2025, so recall cannot explain its AIME 2026 case; for the others we cannot tell.
+The final predictor gets 17 of the 80 cases wrong. In 7 of them the full-trace oracle is wrong too, so better length estimation cannot fix them; the other 10 are estimation errors.
+
+\section{Sampling settings and other details}
+\label{app:settings}
+$K$ and $B_m$ were set from decoding-speed benchmarks on the evaluation GPU, not tuned on labels or validation: the cap times the per-step latency at batch $K$ has to stay near 90\,s.
+Where a larger batch was almost free we used it: Skywork runs at 18\,ms per step at batch 32 and 24\,ms at batch 64, so $K = 64$ and $B_m = 4096$.
+Where latency grows with the batch we kept $K = 32$ (Qwen 27\,ms per step, $B_m = 3072$; DeepSeek 27\,ms, $B_m = 3072$).
+Olmo is attention-bound (61\,ms per step at batch 32, 118\,ms at 64; never measured at 16), so we halved the batch to $K = 16$ to reach $B_m = 2560$.
+gpt-oss runs at 51 and 79\,ms per step at batch 32 and 64, so $K = 40$ and $B_m = 1536$.
+The progress probe is trained at exactly these caps.
+The per-case time in Section~\ref{sec:method} was measured on our first leaderboard submission, which has the same sampling and hook as the final one.
+
+For the solve rates in Sections~\ref{sec:data} and~\ref{sec:where}, a trace cut at 32k counts as unsolved. Of the 17 development cases with a full-trace solve rate below one, the unsolved traces are exactly the cut ones in 11 and wrong answers in 6.
+Where many traces are cut (61\% of Qwen's, 69\% of DeepSeek's and 21\% of gpt-oss high's traces), this convention ties the solve rate to length by construction.
+Computed from finished traces only (problems with at least one finished trace; solve rate and mean log length over the finished traces), the pool correlations of Section~\ref{sec:where} are $+0.07$ for Qwen (163 problems) and $+0.12$ for DeepSeek (55 problems), neither significant, $+0.35$ for gpt-oss high, $+0.66$ for Skywork and $+0.74$ for Olmo; gpt-oss medium ($+0.53$) and low ($-0.20$) have no cut traces and do not change.
+So the flip for gpt-oss low does not depend on this convention, but the high correlations of Qwen and DeepSeek do.
+
+The development scores of the black-box variant in Table~\ref{tab:deployed} come from runs of the submission's sampler that predate the final settings (the 61 labelled cases of Qwen, Skywork and gpt-oss; DeepSeek and Olmo were not collected).
+Sampling there ran until the time limit: gpt-oss used $K = 64$ and its samples reached about 1.3k tokens instead of 1536, Skywork's reached about 3.4k tokens instead of 4096, and Qwen's were cut back to the deployed 3072 tokens.
+
+\section{Engineering notes}
+\begin{itemize}
+  \item With Transformers 5.13 and 5.19, \texttt{AutoTokenizer} for DeepSeek-R1-0528-Qwen3-8B silently drops all spaces on encode and decode. We select the tokenizer by a round-trip check and pass token ids to vLLM.
+  \item For gpt-oss-120b, native MXFP4 inference in Transformers requires the \texttt{kernels} package in [0.15.2, 0.16). Newer versions silently dequantise to bf16 and run out of memory. In vLLM, a single 96\,GB GPU ran out of memory during weight repacking; tensor parallelism 2 with the Triton attention backend worked.
+  \item Final-layer states of gpt-oss at medium and high effort overflow fp16, so non-finite layers are skipped when selecting the progress layer.
+  \item Qwen3.5-4B (hybrid linear attention) decodes at about 27\,ms per step at batch 32 in Transformers, because linear attention falls back to a PyTorch implementation. Olmo-3-7B-Think is attention-bound (32 KV heads). These two drove the per-model choice of $K$ and $B_m$.
+\end{itemize}
+\end{document}
