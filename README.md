@@ -6,8 +6,12 @@
 
 *Predict, from a reasoning model's own activations, whether its answer to a math problem survives rephrasing, renaming, distractors and typos.*
 
+🥇 **1st place in the Main track** (79.6% balanced accuracy on the final test set) · **White-Box Award** · Small track 85.5%, the second-highest score ([official results](https://aimo-interp.github.io/winners.html))
+
 <br>
 
+[![Main track](https://img.shields.io/badge/Main%20track-1st%20place%2C%2079.6%25-d4a017)](https://aimo-interp.github.io/winners.html)
+[![Award](https://img.shields.io/badge/award-White--Box%20Award-8a2be2)](https://aimo-interp.github.io/winners.html)
 [![Competition](https://img.shields.io/badge/NeurIPS%202026-AIMO%20Interpretability%20Challenge-6f42c1)](https://aimo-interp.github.io/)
 [![Tracks](https://img.shields.io/badge/tracks-Main%20%2B%20Small-orange)](#1-the-challenge)
 [![Signal](https://img.shields.io/badge/signal-hidden--state%20probes-2a9d8f)](#3-method)

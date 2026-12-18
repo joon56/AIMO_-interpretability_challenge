@@ -6,8 +6,12 @@
 
 *추론 모델의 내부 활성(activation)만으로, 수학 문제를 바꿔 말하거나(rephrase) 이름을 바꾸거나 방해 문장·오타를 넣어도 그 모델의 정답이 유지될지 예측합니다.*
 
+🥇 **Main 트랙 1위** (최종 테스트 세트 balanced accuracy 79.6%) · **White-Box Award** · Small 트랙 85.5%, 두 번째로 높은 점수 ([공식 결과](https://aimo-interp.github.io/winners.html))
+
 <br>
 
+[![Main track](https://img.shields.io/badge/Main%20track-1st%20place%2C%2079.6%25-d4a017)](https://aimo-interp.github.io/winners.html)
+[![Award](https://img.shields.io/badge/award-White--Box%20Award-8a2be2)](https://aimo-interp.github.io/winners.html)
 [![Competition](https://img.shields.io/badge/NeurIPS%202026-AIMO%20Interpretability%20Challenge-6f42c1)](https://aimo-interp.github.io/)
 [![Tracks](https://img.shields.io/badge/tracks-Main%20%2B%20Small-orange)](#1-대회-소개)
 [![Signal](https://img.shields.io/badge/signal-hidden--state%20probes-2a9d8f)](#3-방법)
