@@ -1,0 +1,203 @@
+{
+ "rho_matrix": {
+  "Qwen3.5-4B|default": {
+   "Qwen3.5-4B": [
+    0.693,
+    "last",
+    32
+   ],
+   "Skywork-OR1-Math-7B": [
+    0.666,
+    "last",
+    28
+   ],
+   "Olmo-3-7B-Think": [
+    0.661,
+    "last",
+    32
+   ],
+   "DeepSeek-R1-0528-Qwen3-8B": [
+    0.631,
+    "last",
+    24
+   ],
+   "gpt-oss-120b": [
+    0.594,
+    "mean",
+    18
+   ]
+  },
+  "Skywork-OR1-Math-7B|default": {
+   "Qwen3.5-4B": [
+    0.561,
+    "last",
+    32
+   ],
+   "Skywork-OR1-Math-7B": [
+    0.516,
+    "last",
+    21
+   ],
+   "Olmo-3-7B-Think": [
+    0.513,
+    "last",
+    32
+   ],
+   "DeepSeek-R1-0528-Qwen3-8B": [
+    0.451,
+    "last",
+    27
+   ],
+   "gpt-oss-120b": [
+    0.398,
+    "mean",
+    18
+   ]
+  },
+  "Olmo-3-7B-Think|default": {
+   "Qwen3.5-4B": [
+    0.681,
+    "last",
+    32
+   ],
+   "Skywork-OR1-Math-7B": [
+    0.623,
+    "last",
+    28
+   ],
+   "Olmo-3-7B-Think": [
+    0.53,
+    "last",
+    16
+   ],
+   "DeepSeek-R1-0528-Qwen3-8B": [
+    0.541,
+    "last",
+    24
+   ],
+   "gpt-oss-120b": [
+    0.444,
+    "mean",
+    12
+   ]
+  },
+  "DeepSeek-R1-0528-Qwen3-8B|default": {
+   "Qwen3.5-4B": [
+    0.62,
+    "last",
+    32
+   ],
+   "Skywork-OR1-Math-7B": [
+    0.414,
+    "last",
+    19
+   ],
+   "Olmo-3-7B-Think": [
+    0.422,
+    "last",
+    24
+   ],
+   "DeepSeek-R1-0528-Qwen3-8B": [
+    0.436,
+    "last",
+    27
+   ],
+   "gpt-oss-120b": [
+    0.458,
+    "mean",
+    12
+   ]
+  },
+  "gpt-oss-120b|low": {
+   "Qwen3.5-4B": [
+    0.459,
+    "last",
+    16
+   ],
+   "Skywork-OR1-Math-7B": [
+    0.501,
+    "last",
+    21
+   ],
+   "Olmo-3-7B-Think": [
+    0.44,
+    "last",
+    24
+   ],
+   "DeepSeek-R1-0528-Qwen3-8B": [
+    0.39,
+    "mean",
+    9
+   ],
+   "gpt-oss-120b": [
+    0.391,
+    "mean",
+    24
+   ]
+  },
+  "gpt-oss-120b|medium": {
+   "Qwen3.5-4B": [
+    0.625,
+    "last",
+    32
+   ],
+   "Skywork-OR1-Math-7B": [
+    0.516,
+    "last",
+    19
+   ],
+   "Olmo-3-7B-Think": [
+    0.512,
+    "last",
+    16
+   ],
+   "DeepSeek-R1-0528-Qwen3-8B": [
+    0.485,
+    "last",
+    24
+   ],
+   "gpt-oss-120b": [
+    0.459,
+    "mean",
+    24
+   ]
+  },
+  "gpt-oss-120b|high": {
+   "Qwen3.5-4B": [
+    0.723,
+    "last",
+    22
+   ],
+   "Skywork-OR1-Math-7B": [
+    0.673,
+    "last",
+    19
+   ],
+   "Olmo-3-7B-Think": [
+    0.616,
+    "last",
+    16
+   ],
+   "DeepSeek-R1-0528-Qwen3-8B": [
+    0.618,
+    "last",
+    24
+   ],
+   "gpt-oss-120b": [
+    0.626,
+    "mean",
+    18
+   ]
+  }
+ },
+ "own_reproduces_z_len_max_abs_diff": 2.220446049250313e-16,
+ "auc_own": 0.768,
+ "auc_others_mean": 0.759,
+ "auc_residual_own_minus_others": 0.548,
+ "ci_own_minus_others": [
+  -0.061,
+  0.123
+ ],
+ "mean_rho_own": 0.522,
+ "mean_rho_others": 0.544
+}
