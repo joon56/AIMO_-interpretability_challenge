@@ -1,0 +1,25 @@
+excluding 90 pool problems (sources ['aime_2024_I', 'aime_2024_II', 'aime_2025', 'aime_2026']) from probe fitting and layer choice
+gen configs: {'Qwen3.5-4B|default': 322, 'Skywork-OR1-Math-7B|default': 322, 'Olmo-3-7B-Think|default': 108, 'DeepSeek-R1-0528-Qwen3-8B|default': 144, 'gpt-oss-120b|low': 322, 'gpt-oss-120b|medium': 322, 'gpt-oss-120b|high': 322}
+[oracle] AUC -relative loglen 0.842; rule rel<0: acc 0.797
+
+[oracle] 79 train rows: AUC solve-rate 0.627, AUC -loglen 0.676
+[probe] Qwen3.5-4B             default solve n=232 best rho=0.715 (last L22); next [(np.float64(0.71), 'last', 24), (np.float64(0.71), 'last', 32)]
+[probe] Qwen3.5-4B             default len   n=232 best rho=0.684 (last L32); next [(np.float64(0.67), 'last', 24), (np.float64(0.67), 'last', 22)]
+[probe] Skywork-OR1-Math-7B    default solve n=232 best rho=0.632 (last L21); next [(np.float64(0.63), 'last', 19), (np.float64(0.62), 'last', 28)]
+[probe] Skywork-OR1-Math-7B    default len   n=232 best rho=0.500 (last L21); next [(np.float64(0.48), 'last', 19), (np.float64(0.46), 'last', 28)]
+[probe] Olmo-3-7B-Think        default solve n=48 best rho=0.391 (last L16); next [(np.float64(0.22), 'last', 8), (np.float64(0.2), 'mean', 11)]
+[probe] Olmo-3-7B-Think        default len   n=48 best rho=0.453 (last L16); next [(np.float64(0.33), 'last', 22), (np.float64(0.28), 'last', 24)]
+[probe] DeepSeek-R1-0528-Qwen3-8B default solve n=84 best rho=0.415 (last L27); next [(np.float64(0.38), 'last', 24), (np.float64(0.35), 'last', 18)]
+[probe] DeepSeek-R1-0528-Qwen3-8B default len   n=84 best rho=0.391 (last L27); next [(np.float64(0.36), 'last', 24), (np.float64(0.32), 'last', 18)]
+[probe] gpt-oss-120b           low     solve n=232 best rho=0.514 (mean L24); next [(np.float64(0.51), 'mean', 18), (np.float64(0.48), 'mean', 36)]
+[probe] gpt-oss-120b           low     len   n=232 best rho=0.432 (mean L24); next [(np.float64(0.42), 'mean', 27), (np.float64(0.41), 'mean', 18)]
+[probe] gpt-oss-120b           medium  solve n=232 best rho=0.580 (last L12); next [(np.float64(0.58), 'mean', 36), (np.float64(0.57), 'mean', 24)]
+[probe] gpt-oss-120b           medium  len   n=232 best rho=0.444 (mean L24); next [(np.float64(0.41), 'last', 18), (np.float64(0.4), 'mean', 18)]
+[probe] gpt-oss-120b           high    solve n=232 best rho=0.493 (mean L18); next [(np.float64(0.49), 'mean', 24), (np.float64(0.48), 'mean', 27)]
+[probe] gpt-oss-120b           high    len   n=232 best rho=0.610 (mean L18); next [(np.float64(0.61), 'mean', 24), (np.float64(0.58), 'mean', 12)]
+
+[robust] 80 train rows: AUC z_solve 0.716, AUC -z_len 0.790
+[robust] grouped5x20 z_solve         AUC 0.677 balanced 0.695 acc 0.694
+[robust] grouped5x20 z_len           AUC 0.777 balanced 0.700 acc 0.692
+[robust] grouped5x20 z_solve+z_len   AUC 0.713 balanced 0.714 acc 0.706
+artifacts: ['Qwen_Qwen3.5-4B__default.npz', 'Skywork_Skywork-OR1-Math-7B__default.npz', 'allenai_Olmo-3-7B-Think__default.npz', 'deepseek-ai_DeepSeek-R1-0528-Qwen3-8B__default.npz', 'openai_gpt-oss-120b__high.npz', 'openai_gpt-oss-120b__low.npz', 'openai_gpt-oss-120b__medium.npz']

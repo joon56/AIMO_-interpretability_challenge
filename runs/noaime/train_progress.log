@@ -1,0 +1,29 @@
+excluding 90 pool problems (sources ['aime_2024_I', 'aime_2024_II', 'aime_2025', 'aime_2026']) from fitting and layer choice
+allenai_Olmo-3-7B-Think__default cap 2560 layer 16: sample-level rho 0.017, problem-level len_mix rho -0.448 (288 running samples, 12 problems)
+allenai_Olmo-3-7B-Think__default cap 2560 layer 24: sample-level rho 0.006, problem-level len_mix rho -0.517 (288 running samples, 12 problems)
+allenai_Olmo-3-7B-Think__default cap 2560 layer 32: sample-level rho 0.106, problem-level len_mix rho -0.119 (288 running samples, 12 problems)
+deepseek-ai_DeepSeek-R1-0528-Qwen3-8B__default cap 3072 layer 18: sample-level rho 0.024, problem-level len_mix rho 0.115 (288 running samples, 84 problems)
+deepseek-ai_DeepSeek-R1-0528-Qwen3-8B__default cap 3072 layer 27: sample-level rho 0.192, problem-level len_mix rho 0.351 (288 running samples, 84 problems)
+deepseek-ai_DeepSeek-R1-0528-Qwen3-8B__default cap 3072 layer 36: sample-level rho 0.257, problem-level len_mix rho 0.394 (288 running samples, 84 problems)
+  -> best layer 36: train rows n=10/10 AUC(-len_prog) 0.619
+openai_gpt-oss-120b__high cap 1536 layer 18: sample-level rho 0.497, problem-level len_mix rho 0.692 (1889 running samples, 232 problems)
+openai_gpt-oss-120b__high cap 1536 layer 27: sample-level rho 0.454, problem-level len_mix rho 0.632 (1889 running samples, 232 problems)
+openai_gpt-oss-120b__high cap 1536 layer 36: non-finite states, skipped
+  -> best layer 18: train rows n=15/15 AUC(-len_prog) 0.654
+openai_gpt-oss-120b__low cap 1536 layer 18: sample-level rho 0.357, problem-level len_mix rho 0.987 (769 running samples, 232 problems)
+openai_gpt-oss-120b__low cap 1536 layer 27: sample-level rho 0.317, problem-level len_mix rho 0.986 (769 running samples, 232 problems)
+openai_gpt-oss-120b__low cap 1536 layer 36: sample-level rho 0.323, problem-level len_mix rho 0.988 (769 running samples, 232 problems)
+  -> best layer 36: train rows n=7/7 AUC(-len_prog) 0.700
+openai_gpt-oss-120b__medium cap 1536 layer 18: sample-level rho 0.391, problem-level len_mix rho 0.630 (1707 running samples, 232 problems)
+openai_gpt-oss-120b__medium cap 1536 layer 27: sample-level rho 0.292, problem-level len_mix rho 0.566 (1707 running samples, 232 problems)
+openai_gpt-oss-120b__medium cap 1536 layer 36: non-finite states, skipped
+  -> best layer 18: train rows n=15/15 AUC(-len_prog) 1.000
+Qwen_Qwen3.5-4B__default cap 3072 layer 16: sample-level rho 0.326, problem-level len_mix rho 0.512 (1288 running samples, 232 problems)
+Qwen_Qwen3.5-4B__default cap 3072 layer 24: sample-level rho 0.373, problem-level len_mix rho 0.544 (1288 running samples, 232 problems)
+Qwen_Qwen3.5-4B__default cap 3072 layer 32: sample-level rho 0.309, problem-level len_mix rho 0.430 (1288 running samples, 232 problems)
+  -> best layer 24: train rows n=12/12 AUC(-len_prog) 0.969
+Skywork_Skywork-OR1-Math-7B__default cap 4096 layer 14: sample-level rho 0.163, problem-level len_mix rho 0.389 (1220 running samples, 232 problems)
+Skywork_Skywork-OR1-Math-7B__default cap 4096 layer 21: sample-level rho 0.156, problem-level len_mix rho 0.400 (1220 running samples, 232 problems)
+Skywork_Skywork-OR1-Math-7B__default cap 4096 layer 28: sample-level rho 0.059, problem-level len_mix rho 0.237 (1220 running samples, 232 problems)
+  -> best layer 21: train rows n=12/12 AUC(-len_prog) 0.852
+wrote runs/noaime/report/train_rows_prog.csv

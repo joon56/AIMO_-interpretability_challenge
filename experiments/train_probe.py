@@ -38,6 +38,8 @@ ap.add_argument("--art", default=str(ROOT / "runs/artifacts"))
 ap.add_argument("--report", default=str(ROOT / "runs/report"))
 ap.add_argument("--pca", type=int, default=32)
 ap.add_argument("--alpha", type=float, default=10.0)
+ap.add_argument("--exclude-sources", default="",
+                help="comma-separated pool sources left out of probe fitting and layer choice (official rows are still scored)")
 args = ap.parse_args()
 
 
@@ -51,6 +53,10 @@ def norm(s):
 
 problems = [json.loads(l) for l in open(ROOT / "data/pool/problems.jsonl", encoding="utf-8")]
 pid_of = {norm(p["problem"]): p["pid"] for p in problems}
+EXCL_SRC = {s for s in args.exclude_sources.split(",") if s}
+EXCL = {p["pid"] for p in problems if p.get("source") in EXCL_SRC}
+if EXCL:
+    print(f"excluding {len(EXCL)} pool problems (sources {sorted(EXCL_SRC)}) from probe fitting and layer choice")
 
 # --- template groups: symbolic siblings share a group ---------------------------------------
 parent = {p["pid"]: p["pid"] for p in problems}
@@ -147,10 +153,13 @@ for cfg in CONFIGS:
         continue
     d = np.load(f, allow_pickle=False)
     pids, H = list(d["pids"]), {"last": d["last"].astype(np.float32), "mean": d["mean"].astype(np.float32)}
-    idx = [i for i, p in enumerate(pids) if (cfg, p) in tgt]
+    idx_all = [i for i, p in enumerate(pids) if (cfg, p) in tgt]
+    # folds are drawn over all pool groups, so excluding sources leaves the other problems' folds unchanged
+    folds = {g: i % 5 for i, g in
+             enumerate(np.random.RandomState(0).permutation(np.unique([group[pids[i]] for i in idx_all])))}
+    idx = [i for i in idx_all if pids[i] not in EXCL]
     P = [pids[i] for i in idx]
     grp = np.array([group[p] for p in P])
-    folds = {g: i % 5 for i, g in enumerate(np.random.RandomState(0).permutation(np.unique(grp)))}
     fold = np.array([folds[g] for g in grp])
     n_layers = H["last"].shape[1]
     layers = sorted({n_layers // 4, n_layers // 3, n_layers // 2, 2 * n_layers // 3, 3 * n_layers // 4, n_layers - 1})

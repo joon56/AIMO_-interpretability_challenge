@@ -1,0 +1,12 @@
+Qwen3.5-4B             default pool n=232 (prog 232): fused = -2.61 + 0.84 z + 0.42 prog | rho(fused, mlog) 0.710
+Skywork-OR1-Math-7B    default pool n=232 (prog 232): fused = -3.54 + 0.47 z + 0.91 prog | rho(fused, mlog) 0.541
+Olmo-3-7B-Think        default pool n=48 (prog 12): fused = 3.06 + 0.68 z + 0.00 prog | rho(fused, mlog) 0.453
+DeepSeek-R1-0528-Qwen3 default pool n=84 (prog 84): fused = -4.39 + 0.45 z + 0.98 prog | rho(fused, mlog) 0.465
+gpt-oss-120b           high    pool n=232 (prog 232): fused = -6.40 + 0.45 z + 1.23 prog | rho(fused, mlog) 0.730
+gpt-oss-120b           low     pool n=232 (prog 232): fused = -0.85 + 0.03 z + 1.10 prog | rho(fused, mlog) 0.988
+gpt-oss-120b           medium  pool n=232 (prog 232): fused = -2.08 + 0.24 z + 1.01 prog | rho(fused, mlog) 0.661
+len_fused        n=80 AUC 0.796 balanced 0.740 acc 0.683 | Qwen3.-def:0.88 Skywor-def:0.81 Olmo-3-def:0.79 DeepSe-def:0.86 gpt-os-hig:0.69 gpt-os-low:0.80 gpt-os-med:1.00
+z_len            n=80 AUC 0.777 balanced 0.700 acc 0.692 | Qwen3.-def:0.81 Skywor-def:0.78 Olmo-3-def:0.71 DeepSe-def:0.81 gpt-os-hig:0.77 gpt-os-low:0.80 gpt-os-med:0.94
+z_len+len_prog   n=76 AUC 0.819 balanced 0.742 acc 0.722 | Qwen3.-def:0.84 Skywor-def:0.78 DeepSe-def:0.81 gpt-os-hig:0.69 gpt-os-low:1.00 gpt-os-med:1.00
+decision: logit = -0.283 + -2.196 * len_fused
+wrote 7 artifacts to runs/noaime/art_fused

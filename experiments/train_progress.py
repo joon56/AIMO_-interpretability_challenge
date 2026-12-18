@@ -28,6 +28,8 @@ ap.add_argument("--art", default=str(ROOT / "runs/artifacts"))
 ap.add_argument("--out", default=str(ROOT / "runs/artifacts_prog"))
 ap.add_argument("--report", default=str(ROOT / "runs/report"))
 ap.add_argument("--pca", type=int, default=32)
+ap.add_argument("--exclude-sources", default="",
+                help="comma-separated pool sources left out of fitting and layer choice (official rows are still scored)")
 args = ap.parse_args()
 
 
@@ -37,6 +39,10 @@ def norm(s):
 
 problems = [json.loads(l) for l in open(ROOT / "data/pool/problems.jsonl", encoding="utf-8")]
 pid_of = {norm(p["problem"]): p["pid"] for p in problems}
+EXCL_SRC = {s for s in args.exclude_sources.split(",") if s}
+EXCL = {p["pid"] for p in problems if p.get("source") in EXCL_SRC}
+if EXCL:
+    print(f"excluding {len(EXCL)} pool problems (sources {sorted(EXCL_SRC)}) from fitting and layer choice")
 parent = {p["pid"]: p["pid"] for p in problems}
 
 
@@ -93,6 +99,7 @@ for pf in sorted(Path(args.progress).glob("*__B*.npz")):
     ug = np.unique(grp)
     fold_of = {gg: i % 5 for i, gg in enumerate(np.random.RandomState(0).permutation(ug))}
     fold = np.array([fold_of[gg] for gg in grp])
+    fit_ok = np.array([p not in EXCL for p in pids])  # all True unless --exclude-sources is given
 
     def mix(pred_by_sample):
         """problem -> mean of observed (finished before cap) or predicted log length over its samples"""
@@ -114,10 +121,11 @@ for pf in sorted(Path(args.progress).glob("*__B*.npz")):
             continue
         pred = np.zeros(len(y))
         for f in range(5):
-            if (fold == f).any() and (fold != f).sum() > args.pca:
-                pred[fold == f] = apply(fit(X[fold != f], y[fold != f]), X[fold == f])
+            trn = (fold != f) & fit_ok
+            if (fold == f).any() and trn.sum() > args.pca:
+                pred[fold == f] = apply(fit(X[trn], y[trn]), X[fold == f])
         m = mix({(p, int(si)): v for p, si, v in zip(pids, sidx, pred)})
-        keys = [p for p in g if np.isfinite(m[p])]
+        keys = [p for p in g if np.isfinite(m[p]) and p not in EXCL]
         rho = spearmanr([m[p] for p in keys], [mlog[p] for p in keys]).correlation
         rho_s = spearmanr(pred, y).correlation
         print(f"{stem} cap {cap} layer {L}: sample-level rho {rho_s:.3f}, problem-level len_mix rho {rho:.3f} "
@@ -125,7 +133,7 @@ for pf in sorted(Path(args.progress).glob("*__B*.npz")):
         if best is None or rho > best[0]:
             best = (rho, li, L, m)
     rho, li, L, m = best
-    center = float(np.nanmedian(list(m.values())))
+    center = float(np.nanmedian([v for p, v in m.items() if p not in EXCL]))
     sub = tr[(tr.model_id == model) & (tr.reasoning_effort == effort) & tr.pid.isin(m)].copy()
     sub["len_prog"] = sub.pid.map(m) - center
     ok = sub.dropna(subset=["len_prog"])  # problems without progress states (e.g. Olmo second half) have no feature
@@ -134,7 +142,7 @@ for pf in sorted(Path(args.progress).glob("*__B*.npz")):
     out_rows.append(sub[["model_id", "reasoning_effort", "problem", "len_prog"]])
     pool_rows.extend({"model_id": model, "reasoning_effort": effort, "pid": p, "len_mix_oof": v, "mlog": mlog[p]}
                      for p, v in m.items())
-    pr = fit(S[:, li], y)
+    pr = fit(S[fit_ok, li], y[fit_ok])
     art = Path(args.art) / f"{stem}.npz"
     data = dict(np.load(art, allow_pickle=False)) if art.exists() else {}
     data.update(prog_layer=np.array(L), prog_cap=np.array(cap), prog_mu=pr["mu"], prog_sd=pr["sd"],
