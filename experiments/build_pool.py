@@ -1,4 +1,4 @@
-"""Build data/pool/problems.jsonl: integer-answer olympiad problems + official train problems."""
+"""Build data/pool/problems.jsonl: integer-answer competition problems + official train problems."""
 import glob, hashlib, json, re
 from pathlib import Path
 import pandas as pd

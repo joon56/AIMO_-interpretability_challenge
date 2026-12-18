@@ -12,7 +12,8 @@ data/pool/raw/
 data/pool/problems.jsonl
 data/pool/problems_olmo.jsonl
 
-# large intermediates (hidden states, ~1.1 GB) -- recreate with the cloud/ scripts, see runs/README.md
+# large intermediates (hidden states, ~1.2 GB) -- download them from the release hidden-states-v1 or recreate them with
+# the cloud/ scripts, see runs/README.md
 runs/pod/runs/hidden/
 runs/pod/runs/progress/
 runs/pod/runs/progress_alt/

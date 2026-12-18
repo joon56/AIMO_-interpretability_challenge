@@ -1,10 +1,14 @@
 <!-- Working notes written on 26-27 Oct, before the final numbers existed. The final report is ../report/AIMO_report.pdf; the README holds the final results. -->
 # Draft — AIMO Interpretability Challenge technical report (working notes, numbers TBD)
 
+> Working notes of 26-27 Oct 2026, kept as a record. Some statements were corrected after review and are marked in square
+> brackets below; the camera-ready report is [`../report/camera_ready/main.pdf`](../report/camera_ready/main.pdf) and the README
+> lists all corrections.
+
 ## Thesis
 Robustness labels (max family drop <= 0.10 vs >= 0.25, base answer consistently correct) are dominated by the
 model's per-problem reliability p. Evidence: organizers' sample (other models, surface families): base acc 1.0 ->
-92% robust; 0.7-0.9 -> 25-57%. A binomial view: with ~10 samples/family and ~6 families, p = 0.95 vs 0.85 flips the
+92% robust; 0.7-0.9 -> 25-57% [corrected Dec 2026: 6 of 14 labelled cases by the official rule]. A binomial view: with ~10 samples/family and ~6 families, p = 0.95 vs 0.85 flips the
 expected label. So the task reduces to estimating p for a *specific* model on an *unseen* problem, cheaply.
 
 ## Method (two signals, one calibrated decision)
@@ -46,4 +50,5 @@ Problem pool (MathArena + train), per-sample answers/lengths, probe artifacts (n
 - v1 (10/27): decision on one feature len_fused = per-model OLS (fit on the label-free pool) of the prompt-state length
   probe and the progress probe (hidden state at the token cap during budgeted sampling), centered per model.
   Train-row repeated grouped CV (n=80): AUC .796, balanced acc .734 vs prompt probe only .752/.677;
-  black-box censored length from the same samples .623 and adds nothing (.812 with both on n=61).
+  black-box censored length from the same samples [corrected Dec 2026: from separate sampler runs, not the
+  same samples] .623 and adds nothing (.812 with both on n=61).

@@ -47,7 +47,7 @@ uploads are listed below (and two runtime tests on the organizers' temporary que
 | C13 | 29 Oct 02:36 | Codabench | Small | v2-small (61e197e6) | first Small run of the full pipeline | **0.643** (9/14) | | id 1016746 |
 | C7 | 29 Oct 02:44 | Codabench | Main | **v3-main** (296ed6b0) | v2 features, capability-aware per-configuration threshold ([METHOD.md](METHOD.md#the-v3-rule-capability-aware-threshold)) | **0.619** (13/21) | | id 1016760; same score as v2-main; **nominated for Main** |
 | C8 | 29 Oct 02:44 | Codabench | Small | **v3-small** (4a8ed026) | same rule, four small models | **0.643** (9/14) | | id 1016763; uploaded with both tasks ticked, so its Main-task child record shows 0.00 / 21 invalid (a Small-only bundle has no Main answers): not a failure |
-| C9 | 29 Oct 02:44 | Codabench | Main | v3b-main (7adda6a7) | white-box ablation: same samples, black-box length estimate `len_beh <= 0`, no hidden states | 0.619 (13/21) | | id 1016761; ties the white-box method on Main validation |
+| C9 | 29 Oct 02:44 | Codabench | Main | v3b-main (7adda6a7) | white-box ablation: same sampler, black-box length estimate `len_beh <= 0`, no hidden states | 0.619 (13/21) | | id 1016761; ties the white-box method on Main validation |
 | C10 | 29 Oct 02:45 | Codabench | Small | v3b-small (b53dff7a) | same | 0.571 (8/14) | | id 1016767 |
 | C14 | 30 Oct 01:30 | Codabench | Small | v3-small (4a8ed026), Small task only | clean nomination ID and rerun check | **0.643** (9/14) | | id 1019315; same score as 1016763; **nominated for Small** |
 | C15 | 1 Nov 23:41 | Codabench | Main | v3p-main (0f19f535) | probe-only ablation with the capability threshold, no sampling | 0.667 (14/21) | | id 1025821; same score as v1p-main under a different threshold |
@@ -66,7 +66,7 @@ The submission bundles are in [`../submissions/`](../submissions) with their has
 | v1p: prompt probe only, threshold fitted on the official rows | 0.667 (14/21) | not run | -- |
 | v2: threshold at the pool median | 0.619 (13/21) | 0.643 (9/14) | 22/35 |
 | **v3 (final): capability-aware threshold** | **0.619 (13/21)** | **0.643 (9/14)** | **22/35** |
-| v3b: black-box ablation (same samples, no hidden states) | 0.619 (13/21) | 0.571 (8/14) | 21/35 |
+| v3b: black-box ablation (same sampler, no hidden states) | 0.619 (13/21) | 0.571 (8/14) | 21/35 |
 | v3p: probe-only ablation (no sampling) | 0.667 (14/21) | 0.571 (8/14) | 22/35 |
 
 One score on 21 (14) cases has a standard error of about 0.11 (0.13), so the validation board cannot rank any of these methods:
@@ -84,11 +84,23 @@ per-model constant for every configuration whose traces never finish, which scor
   the two nominations. v3 needs 88-104 s per case on the validation server, about 55 s of margin.
 * The phase ended on 2 Nov 21:00 KST; nothing was uploaded after that.
 
+## Final test result (organizers, 16 Dec 2026)
+
+Balanced accuracy on the final test set, from the organizers' [results page](https://aimo-interp.github.io/winners.html):
+
+| nomination | track | balanced accuracy | standing |
+|---|---|---:|---|
+| 1016760 (v3-main) | Main | 79.6% | 1st |
+| 1019315 (v3-small) | Small | 85.5% | second-highest score |
+
+The method also received a White-Box Award. The composition of the test set is not public.
+
 ## Why v3 and not v1p, v2 or v3p
 
-Selection used a mechanism and the 80 labelled official rows, not the validation board. v3 fits nothing to those rows; they only
-score the rules and inform one number, rho = 0.7, which sits slightly below the natural robust rate (0.74) among consistently
-solved training cases:
+Selection used a mechanism and the 80 labelled official rows, not the validation board. No probe, weight or threshold of v3 is
+fitted to those rows, but they are a development set, not a held-out one: they scored the candidate rules and informed the level
+rho = 0.7, which sits slightly below the robust rate (0.74) among the labelled training cases and is also the
+accuracy argmax on these rows:
 
 | comparison | official rows (80) | validation |
 |---|---|---|

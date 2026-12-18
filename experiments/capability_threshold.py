@@ -6,7 +6,8 @@ model fails, so it misplaces the boundary for configs that solve few pool proble
 problems quickly and wrongly (gpt-oss low: over the whole pool, shorter traces are LESS often correct). Per config c:
   B_c = pool problems where >= 1 sample finished and every finished sample is correct (32k-truncated samples are
         treated as unknown, since labels use a 100k budget; --bdef strict also requires every sample to finish)
-  theta_c = rho-quantile of the pool out-of-fold feature over B_c (rho ~ natural robust rate among such cases)
+  theta_c = rho-quantile of the pool out-of-fold feature over B_c (rho = 0.7 sits slightly below the robust rate among the
+        labelled official rows, 0.74)
 Robust iff feature <= theta_c. Official train rows are used only to score the rules, never to fit them.
 With --out, writes artifacts = --art copies with comb_b / cal_b moved to theta_c (no code change in predict.py).
 Usage: python experiments/capability_threshold.py --art runs/v2/art --rho 0.7 --out runs/v3/art

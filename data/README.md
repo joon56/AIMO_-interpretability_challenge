@@ -16,7 +16,7 @@ to the files the experiments ran on (checked 13 Nov 2026).
 |---|---|---|---|
 | Official labelled rows (94 rows, 36 problems, 7 model configs) | `aimo-interp/train-main-v2` | `other` (see dataset card) | the only robustness labels: 80 labelled rows (59 robust / 21 non-robust), 14 unlabelled in the 0.10-0.25 band |
 | Competition problems with integer answers | `MathArena/{aime_2023_I,aime_2023_II,aime_2024_I,aime_2024_II,aime_2025,aime_2026,hmmt_feb_2023,hmmt_feb_2024,hmmt_feb_2025,hmmt_feb_2026,hmmt_nov_2025,brumo_2025,cmimc_2025,smt_2025,apex_2025,apex-shortlist}` | CC BY-NC-SA 4.0 | the label-free problem pool the probes are trained on |
-| Other organizer samples (optional, `--all`) | `aimo-interp/{val-sample,aimo-interp-challenge-sample-full,augmented-sample-math*}` | see cards | exploratory analysis only (E0 in the experiment log) |
+| Other organizer samples (optional, `--all`) | `aimo-interp/{val-sample,aimo-interp-challenge-sample-full,augmented-sample-math*}` | see cards | exploratory analysis only (E0 in the experiment log; section K of `experiments/review_analyses.py` reads `aimo-interp-challenge-sample-full`) |
 
 The competition rules allow external data: the organizers retired the rule against extra labeled data (clarification of
 19 Sep 2026). Nothing from the hidden validation/test sets is used or stored anywhere in this repository.
@@ -38,10 +38,14 @@ normalized text and appends the official train problems that are not already in 
 | brumo_2025 | 16 | | apex_2025 | 7 |
 | cmimc_2025 | 16 | | | |
 
+* **AIME 2024-2026.** The organizers advised against using AIME 2024-2026 problems; the pool contains 90 of them
+  (`aime_2024_I`, `aime_2024_II`, `aime_2025`, `aime_2026`) and the submitted bundles were trained on the full pool. A retrain
+  without them is in [`../runs/noaime/`](../runs/noaime/) (`--exclude-sources` of `train_probe.py` and `train_progress.py`).
 * 300 problems have a reference answer; the 22 official-train problems have none, so their "truth" is the majority
   vote of finished answers across all generated samples (gpt-oss-high votes count twice).
 * `problems_olmo.jsonl` (144 problems) = every official train problem + {aime_2025, aime_2026, hmmt_feb_2025,
-  hmmt_feb_2026, brumo_2025, cmimc_2025}. The two slowest models to sample (Olmo-3, DeepSeek-R1) were run on this subset.
+  hmmt_feb_2026, brumo_2025, cmimc_2025}. The two slowest models to sample were run on this subset for budget reasons
+  (DeepSeek-R1 on all 144 problems with 2 samples each, Olmo-3 on 108 of them).
 * `pid` = first 12 hex characters of `sha1(normalized problem text)`, normalization = collapse whitespace, strip, lowercase
   (`experiments/build_pool.py`). Every released result file refers to problems by `pid` only.
 * `pool_manifest.csv` lists `pid, source, in_official_train, reference_answer_known` for all 322 problems (no text,

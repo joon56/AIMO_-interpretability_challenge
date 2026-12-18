@@ -3,6 +3,10 @@
 This document specifies the pipeline of [`src/aimo_robust`](../src/aimo_robust) and the training scripts in
 [`experiments/`](../experiments). Numbers are the ones in `runs/` and reproduce with the commands in the README.
 
+> **Corrected after review (Dec 2026).** Sections 4 and 6 now say what the official labels informed, and that the first
+> white-box versus black-box comparison did not use the same samples. The README lists every correction
+> ([Corrections after review](../README.md#corrections-after-review)). The pipeline itself is unchanged.
+
 - [1. Notation and targets](#1-notation-and-targets)
 - [2. Prompt-state probe (`z_len`)](#2-prompt-state-probe-z_len)
 - [3. Progress probe (`len_prog`)](#3-progress-probe-len_prog)
@@ -104,9 +108,9 @@ estimate against $m_c$: Qwen 0.72, Skywork 0.56, Olmo 0.55, DeepSeek 0.50, gpt-o
 | v1 | robust iff `len_fused` $\le -0.157$ (logit $=-0.336-2.142\cdot$`len_fused`) | class-balanced logistic regression on the 80 official labelled rows |
 | v1p | robust iff $z_{len}\le-0.079$ | same, on $z_{len}$ only, no sampling |
 | v2 | robust iff `len_fused` $\le 0$ (logit $=-2.142\cdot$`len_fused`) | slope of v1, intercept removed: the threshold is each model's pool median |
-| **v3 (final)** | robust iff `len_fused` $\le\theta_c$, $\theta_c$ = 0.7-quantile of the pool `len_fused` over the problems the configuration reliably solves | label-free, same features and slope as v2; see below |
+| **v3 (final)** | robust iff `len_fused` $\le\theta_c$, $\theta_c$ = 0.7-quantile of the pool `len_fused` over the problems the configuration reliably solves | computed from the pool without labels (the level 0.7 was chosen with the official rows in view); same features and slope as v2; see below |
 
-The official rows are 74% robust, the validation/test populations are balanced per model (the dataset card says so). v1
+The official rows are 74% robust, while the organizers describe the validation labels as balanced per problem and per model (the dataset card says "close to balanced"). v1
 inherited the intercept of the unbalanced rows and predicted "robust" for 3 of 21 validation cases; v2 removes the
 intercept. The v2 change uses no validation label: it follows from the stated prevalence mismatch, and
 `experiments/make_v2_artifacts.py` is the complete diff.
@@ -117,10 +121,13 @@ intercept. The v2 change uses no validation label: it follows from the stated pr
 consistently right (organizers' Q&A, 15-16 Oct), and the sets are balanced per problem and per model. The pool median of
 `len_fused` also counts problems the model fails, so it misplaces the boundary for configurations that solve few pool problems
 reliably or that answer hard problems quickly and wrongly. gpt-oss-120b at low effort is the extreme case: over the whole pool,
-shorter traces are *less* often correct (Spearman between the solve rate and $-m_c$ is $-0.20$, against $+0.53$ to $+0.97$ for the
-other configurations), because low effort stops early on problems it fails. Inside the population that cases come from, the
-ordering returns: restricted to $\mathcal B_c$ (below), `len_fused` correlates positively with the *other* configurations' failure rate
-on the same problem for every configuration (gpt-oss low $+0.22$, the others $+0.21$ to $+0.68$; experiment log T1).
+the usual link between short reasoning and a high solve rate *flips* (Spearman between the solve rate and $-m_c$ is $-0.20$, against
+$+0.53$ to $+0.97$ for the other configurations when a cut trace counts as unsolved, and $+0.07$ to $+0.74$ from finished traces
+only), because low effort stops early on problems it fails. Inside the population that
+cases come from, the score still tracks difficulty: restricted to $\mathcal B_c$ (below), `len_fused` correlates positively with
+the *other* configurations' failure rate on the same problem for every configuration (gpt-oss low $+0.22$, the others $+0.20$ to
+$+0.68$; DeepSeek's $+0.20$ rests on 45 problems and is not significant; experiment log T1, section J of
+`experiments/review_analyses.py`).
 
 *Rule* (`experiments/capability_threshold.py`). $\mathcal B_c$ is the set of pool problems on which at least one sample finished and
 every finished sample is correct; samples cut at 32k count as unknown, because the labels use 100k tokens. $\theta_c$ is the
@@ -137,20 +144,27 @@ same rule to $z_{len}$ with its own $\theta^z_c$. A case is robust iff the featu
 | gpt-oss-120b, medium | -0.01 | +0.03 |
 | gpt-oss-120b, high | **+0.16** | **+0.16** |
 
-*What the labels inform.* Nothing is fitted to the official rows; they only score the rules. The one number they inform is
-$\rho$: 0.7 sits slightly below the natural robust rate among consistently solved training cases (0.74), to hedge toward balanced
-test populations. Scored on the 80 official rows (accuracy / balanced accuracy; experiment log T2):
+*What the labels inform.* No probe, fusion weight or threshold is fitted to the official rows, but the rows are a development
+set, not a held-out one: the choice of length as the target, the move away from the first threshold, the level $\rho$ and the choice
+of the final bundle were all made with their scores in view. $\rho=0.7$ sits slightly below the robust rate among
+the labelled training cases (0.74), to hedge toward balanced test populations; it is also the accuracy argmax on these rows
+(balanced accuracy peaks at 0.6), so it is not label-free. Scored on the 80 official rows (accuracy / balanced accuracy; experiment
+log T2):
 
 | rule | accuracy | balanced accuracy |
 |---|---:|---:|
-| v2, pool median | 0.762 | 0.716 |
+| v2, pool median | 0.763 | 0.716 |
 | $\rho=0.5$ | 0.700 | 0.720 |
-| $\rho=0.6$ | 0.762 | 0.762 |
-| **$\rho=0.7$ (v3)** | **0.787** | **0.749** |
+| $\rho=0.6$ | 0.763 | 0.762 |
+| **$\rho=0.7$ (v3)** | **0.788** | **0.749** |
 | $\rho=0.75$ | 0.775 | 0.709 |
 | $\rho=0.8$ | 0.750 | 0.646 |
 
-The gain over v2 is two to three cases out of 80, so the argument for v3 is the mechanism above, not the score. In the artifacts
+(Accuracies are rounded half up. 61/80 = 0.7625 and 63/80 = 0.7875 are exact ties, which the scripts print as 0.762 and 0.787.)
+
+The gain over v2 is two cases out of 80 (63 instead of 61 correct), and it does not survive a retrain without the AIME 2024-2026
+pool problems that the organizers advised against: there the thresholds move and the rule scores 0.750 / 0.662 against 0.750 /
+0.692 for the pool median ([`runs/noaime/`](../runs/noaime/)). So the argument for v3 is the mechanism above, not the score. In the artifacts
 the rule is `comb_b = -comb_w * theta_c` and `cal_b = 2 * theta_z`, so `predict.py` needs no change: v3 bundles contain the same
 code as v1 and v2, and `capability_threshold.py` rebuilds `runs/v3/art` from `runs/v2/art` bit for bit.
 
@@ -193,12 +207,21 @@ Implemented in `aimo_robust.sampler` and kept in the artifacts for the ablation 
   prior $\mathcal N(\mu_{0,c},\tau_c)$ from the pool (grid 4.00-12.99 in steps of 0.01).
 
 On the 61 official rows that have behavior samples: `len_fused` AUC 0.811 / balanced accuracy 0.736, black-box `len_beh`
-0.623 / 0.613, both together 0.812 / 0.744, with `agree_logit` added 0.764. Hidden-state signals subsume the black-box
-finish-rate information (experiment A1 in the log).
+0.623 / 0.613, both together 0.812 / 0.744, with `agree_logit` added 0.764 (experiment A1 in the log).
 
-With the final v3 rule the report compares the same 61 rows: the hidden-state estimate reaches AUC 0.818 and balanced accuracy
-0.786, the black-box `len_beh` rule 0.603 and 0.578; the 95% bootstrap interval of the AUC gap (resampling template groups) is
-0.04 to 0.41 (`report/report_numbers.py`, `report/numbers.json`). The validation board does not separate the two (22 vs 21 of 35).
+With the final v3 rule the submitted report compares the same 61 rows: the hidden-state estimate reaches AUC 0.818 and balanced
+accuracy 0.786, the black-box `len_beh` rule 0.603 and 0.578; the 95% bootstrap interval of the AUC gap (resampling template groups)
+is 0.04 to 0.41 (`report/report_numbers.py`, `report/numbers.json`). The validation board does not separate the two (22 vs 21 of 35).
+
+**Correction after review.** These two comparisons are between feature sets, not between two readouts of the same samples, as the
+submitted report claimed: the hidden-state scores of the official rows come from the offline pool traces, `len_beh` from separate
+runs of the submission's sampler that predate the final sampling settings (no hidden states were stored there; gpt-oss ran with
+K = 64 and reached about 1.3k tokens per sample, Skywork about 3.4k). The comparison on identical information is in
+`experiments/review_analyses.py`: with the offline traces truncated at the deployed cap (2-6 per problem), the progress probe on
+the state at the cap reaches AUC 0.817 and the censored estimate from the lengths and finish flags of the same traces 0.613 (76
+rows; 95% interval of the gap 0.08 to 0.29). Before any sampling, the prompt probe reaches 0.768 against 0.560 for a text-only
+regressor trained on the same target (interval 0.08 to 0.33), but it cannot be separated from raw problem length (0.653; interval
+-0.07 to 0.32). See the README, section 4.3.
 
 ## Artifact format
 
