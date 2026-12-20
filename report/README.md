@@ -49,7 +49,7 @@ rows, from traces of up to 32k tokens). The submission predicts that length from
 budgeted rollout, both trained on a label-free pool of 322 problems, and a capability-aware threshold placed among the
 problems a model reliably solves. On the 80 official labelled rows, a development set, it reaches AUC 0.80 and balanced accuracy
 0.75; on the validation board it scores 0.619 (Main, 13/21) and 0.643 (Small, 9/14); on the final test set the organizers report
-a balanced accuracy of 79.6% (Main, first place) and 85.5% (Small, the second-highest score), and the method received a White-Box
+a balanced accuracy of 79.6% (Main, first place) and 85.5% (Small, tied for the second-highest score), and the method received a White-Box
 Award. On identical truncated traces, the hidden state at the token cap predicts the labels better than the lengths and finish
 flags of those traces (AUC 0.817 vs 0.613, 95% interval of the gap 0.08 to 0.29). On the labelled rows the probes mostly read problem difficulty that
 is shared across models, and the proxy measures how reliably the original problem is solved, not robustness itself. The README of

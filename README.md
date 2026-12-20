@@ -6,7 +6,7 @@
 
 *Predict, from a reasoning model's own activations, whether its answer to a math problem survives rephrasing, renaming, distractors and typos.*
 
-🥇 **1st place in the Main track** (79.6% balanced accuracy on the final test set) · **White-Box Award** · Small track 85.5%, the second-highest score ([official results](https://aimo-interp.github.io/winners.html))
+🥇 **1st place in the Main track** (79.6% balanced accuracy on the final test set) · **White-Box Award** · Small track 85.5%, tied for the second-highest score ([official results](https://aimo-interp.github.io/winners.html))
 
 <br>
 
@@ -30,7 +30,7 @@
 > samples inside the time budget -- center it on the model's typical length, and cut at a per-model threshold.
 >
 > **Final result (16 Dec 2026).** On the final test set the nominated bundles reached balanced accuracy **79.6% in the Main
-> track (1st place)** and **85.5% in the Small track (the second-highest score)**, and the method received a **White-Box Award**
+> track (1st place)** and **85.5% in the Small track (tied for the second-highest score)**, and the method received a **White-Box Award**
 > ([official results](https://aimo-interp.github.io/winners.html)).
 >
 > **Status (Dec 2026).** Final submissions: **v3-main** (Main track) and **v3-small** (Small track). The technical report was
@@ -48,7 +48,7 @@
 | **Task** | `are_robust(model_id, problems, reasoning_effort) -> list[bool]` for 5 models / 7 configurations, 160 s per call (enforced in the final evaluation) on one RTX PRO 6000, offline, plain `transformers` |
 | **Signal** | hidden-state probes (prompt-state probe + progress probe), trained on a label-free pool of 322 problems; the 80 official labelled rows are a development set (no probe, weight or threshold is fitted to them, but several choices were made with their scores in view) |
 | **Decision** | robust $\Leftrightarrow$ predicted reasoning length $\le$ a per-model threshold: the pool median (v1/v2), refined in the **final v3** to the 0.7-quantile among the pool problems the model reliably solves |
-| **Final test set** (organizers, balanced accuracy) | **Main 79.6%, 1st place**; Small 85.5%, the second-highest score; White-Box Award |
+| **Final test set** (organizers, balanced accuracy) | **Main 79.6%, 1st place**; Small 85.5%, tied for the second-highest score; White-Box Award |
 | **Final rule v3 on the 80 official rows** (development set) | AUC **0.804**, accuracy 0.788, balanced accuracy **0.749** (v2: 0.763 / 0.716); recall 49/59 robust, 14/21 non-robust |
 | **White-box ablation on identical information** | on the same truncated traces, the hidden state at the token cap reaches AUC **0.817** vs **0.613** for the lengths and finish flags of those traces (76 rows, 95% CI of the gap 0.08-0.29); the prompt probe reaches 0.768 vs 0.560 for a text-only regressor with the same target (CI 0.08-0.33), but cannot be separated from raw problem length (0.653, CI -0.07 to 0.32) |
 | **What the probes read** | on the labelled rows, mostly problem difficulty shared across models: the other configurations' score on the same problem predicts the label as well as the model's own (AUC 0.819 vs 0.798) |
@@ -743,7 +743,7 @@ All times KST. The pipeline from a blank folder to a scored submission took abou
 
 ## 12. Citation, acknowledgements, license
 
-If you use this work, please cite the report and, as the organizers ask, the challenge paper, and link this repository:
+If you use this work, please cite the report and, as the organizers ask, the challenge paper (and their findings paper when you refer to the final results), and link this repository:
 
 ```bibtex
 @misc{yoo2026howlong,
@@ -754,18 +754,26 @@ If you use this work, please cite the report and, as the organizers ask, the cha
   url          = {https://github.com/joon56/AIMO_-interpretability_challenge}
 }
 
-@article{stefanik2026aimointerp,
-  author       = {Michal Stef{\'{a}}nik and Philipp Mondorf and Andreas Waldis and Qianying Liu and Chuan Yang and
-                  Michal Spiegel and Josef Kuchar and Marek Kadlc{\'{\i}}k and Adam Vawda{-}Oomerjee and Chaoran Liu and
-                  Simon Frieder and Barbara Plank and Fazl Barez and Pontus Stenetorp},
-  title        = {{AIMO} Interpretability Challenge},
-  journal      = {CoRR},
-  volume       = {abs/2607.13899},
-  year         = {2026},
-  url          = {https://doi.org/10.48550/arXiv.2607.13899},
-  doi          = {10.48550/ARXIV.2607.13899},
-  eprinttype   = {arXiv},
-  eprint       = {2607.13899}
+@misc{stefanik2026aimointerp,
+  title         = {{AIMO} Interpretability Challenge},
+  author        = {Michal {\v{S}}tef{\'a}nik and Philipp Mondorf and Andreas Waldis and Michal Spiegel and Robert Belanec and
+            Chuan Yang and Maria Matveev and Jan Mazak and Qianying Liu and Markus Schepers and Josef Kucha{\v{r}} and
+            Marek Kadl{\v{c}}{\'\i}k and Adam Vawda-Oomerjee and Chaoran Liu and Simon Frieder and Barbara Plank and
+            Fazl Barez and Pontus Stenetorp},
+  year          = {2026},
+  eprint        = {2607.13899},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.AI},
+  url           = {https://arxiv.org/abs/2607.13899}
+}
+
+@misc{stefanik2027aimointerpfindings,
+  title  = {How Model Internals Predict the Reliability of Frontier Mathematical Reasoning: Findings from the 2026 {AIMO} Interpretability Challenge},
+  author = {Michal {\v{S}}tef{\'a}nik and Philipp Mondorf and Andreas Waldis and Michal Spiegel and Robert Belanec and
+            Chuan Yang and Maria Matveev and Jan Mazak and Qianying Liu and Markus Schepers and Josef Kucha{\v{r}} and
+            Marek Kadl{\v{c}}{\'\i}k and Adam Vawda-Oomerjee and Chaoran Liu and Simon Frieder and Barbara Plank and
+            Fazl Barez and Pontus Stenetorp},
+  year   = {2027}
 }
 ```
 

@@ -86,12 +86,12 @@ per-model constant for every configuration whose traces never finish, which scor
 
 ## Final test result (organizers, 16 Dec 2026)
 
-Balanced accuracy on the final test set, from the organizers' [results page](https://aimo-interp.github.io/winners.html):
+Balanced accuracy on the final test set, from the organizers' [results page](https://aimo-interp.github.io/winners.html) and the final leaderboard on the [challenge site](https://aimo-interp.github.io/):
 
 | nomination | track | balanced accuracy | standing |
 |---|---|---:|---|
-| 1016760 (v3-main) | Main | 79.6% | 1st |
-| 1019315 (v3-small) | Small | 85.5% | second-highest score |
+| 1016760 (v3-main) | Main | 79.6% (0.796426) | 1st of 31 entries |
+| 1019315 (v3-small) | Small | 85.5% (0.854839) | tied for the second-highest score: listed 3rd of 40 entries, with the same score as the entry listed 2nd |
 
 The method also received a White-Box Award. The composition of the test set is not public.
 

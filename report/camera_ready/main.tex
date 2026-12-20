@@ -39,7 +39,7 @@ Both probes and their per-model fusion are trained on an unlabelled pool of 322 
 A capability-aware threshold places the decision boundary among the problems a model reliably solves.
 On the 80 labelled training cases, which serve as a development set, the predictor reaches AUC 0.80 and balanced accuracy 0.75.
 On the small validation leaderboards its accuracy was 0.62 (Main) and 0.64 (Small).
-On the final test set it reached balanced accuracy 79.6\% in the Main track, ranking first, and 85.5\% in the Small track, the second-highest score there.
+On the final test set it reached balanced accuracy 79.6\% in the Main track, ranking first, and 85.5\% in the Small track, tied for the second-highest score there.
 On identical truncated traces, the hidden state at the cap predicts the labels better than the lengths and finish flags of the same traces (AUC 0.82 vs.\ 0.61; 95\% CI of the gap 0.08 to 0.29).
 Controls on the development set show that the probes mostly read problem difficulty shared across models.
 \end{abstract}
@@ -56,7 +56,7 @@ We build on three observations.
 (ii)~The expected reasoning length can be read linearly from hidden states: from the prompt, and from the state at the token cap of short partial rollouts, where the readout costs nothing extra (Section~\ref{sec:method}).
 (iii)~The decision threshold must sit among the problems the model reliably solves, because only those become cases (Sections~\ref{sec:threshold} and~\ref{sec:where}).
 Probes and fusion weights are learned from an unlabelled problem pool with self-generated traces, and each threshold is a quantile of pool scores; the labelled training cases serve as a development set, which informed a few design choices (Appendix~\ref{app:dev}).
-Our contributions are a white-box pipeline whose probes are trained without robustness labels, which takes about 100\,s per case and ranked first in the Main track of the challenge; a capability-aware threshold, motivated by the finding that for gpt-oss-120b at low effort the usual link between short reasoning and a high solve rate flips; white-box ablations on identical information (Table~\ref{tab:ablation}); and control analyses showing that, on the development set, the probes mostly read problem difficulty shared across models.
+Our contributions are a white-box pipeline whose probes are trained without robustness labels, which takes about 100\,s per case and ranked first in the Main track of the challenge~\citep{stefanik2027aimointerpfindings}; a capability-aware threshold, motivated by the finding that for gpt-oss-120b at low effort the usual link between short reasoning and a high solve rate flips; white-box ablations on identical information (Table~\ref{tab:ablation}); and control analyses showing that, on the development set, the probes mostly read problem difficulty shared across models.
 Code, probes, traces and hidden states are public (Appendix~\ref{app:repro}).
 This version revises the submitted report after review (Appendix~\ref{app:changes}).
 
@@ -234,7 +234,7 @@ Forced-answer agreement in the same runs separates the labels with an AUC of onl
 Our first leaderboard submission used a threshold fitted to the development set and predicted only 3 of 21 validation cases robust (accuracy 0.571): the development cases are easier than the validation problems (median $s = -0.20$ vs.\ $0.00$), which motivated the pool-based thresholds of Section~\ref{sec:threshold}.
 The final predictor scores 0.619 on Main (13/21) and 0.643 on Small (9/14), against 0.476 and 0.500 for a constant.
 The 35 validation cases cannot separate it from the black-box variant (22 vs.\ 21 correct) or from the prompt probe alone (also 22). When no trace finishes within the budget, the black-box estimate falls back to the model's prior and acts as a per-model constant, which scores about one half on a set balanced per model.
-On the final test set, which the organisers describe as new, unpublished problems and score by balanced accuracy, the same predictor reached 79.6\% in the Main track, the highest score in that track, and 85.5\% in the Small track, the second-highest.
+On the final test set~\citep{stefanik2027aimointerpfindings}, which the organisers describe as new, unpublished problems and score by balanced accuracy, the same predictor reached 79.6\% in the Main track, the highest score in that track, and 85.5\% in the Small track, where it ties with one other report for the second-highest score.
 It also received a White-Box Award, given in each track to the highest-ranked method that relies on model internals and shows by ablation that this signal matters.
 The test set's composition is not public, so we cannot say which part of the signal carried these scores, and we cannot check the test problems against our pool (see Limitations).
 

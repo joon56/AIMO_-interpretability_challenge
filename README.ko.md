@@ -6,7 +6,7 @@
 
 *추론 모델의 내부 활성(activation)만으로, 수학 문제를 바꿔 말하거나(rephrase) 이름을 바꾸거나 방해 문장·오타를 넣어도 그 모델의 정답이 유지될지 예측합니다.*
 
-🥇 **Main 트랙 1위** (최종 테스트 세트 balanced accuracy 79.6%) · **White-Box Award** · Small 트랙 85.5%, 두 번째로 높은 점수 ([공식 결과](https://aimo-interp.github.io/winners.html))
+🥇 **Main 트랙 1위** (최종 테스트 세트 balanced accuracy 79.6%) · **White-Box Award** · Small 트랙 85.5%, 두 번째로 높은 점수(동점) ([공식 결과](https://aimo-interp.github.io/winners.html))
 
 <br>
 
@@ -29,7 +29,7 @@
 > 부분 추론 경로의 은닉 상태를 사용하고, 모델 고유의 평균 길이로 중심화한 뒤 모델별 임계값에서 자릅니다.
 >
 > **최종 결과(2026-12-16).** 최종 테스트 세트에서 지정 제출물은 balanced accuracy 기준 **Main 트랙 79.6%(1위)**,
-> **Small 트랙 85.5%(두 번째로 높은 점수)** 를 기록했고, 이 방법은 **White-Box Award** 를 받았습니다
+> **Small 트랙 85.5%(두 번째로 높은 점수, 동점)** 를 기록했고, 이 방법은 **White-Box Award** 를 받았습니다
 > ([공식 결과](https://aimo-interp.github.io/winners.html)).
 >
 > **현황(2026-12).** 최종 제출물은 **v3-main**(Main 트랙)과 **v3-small**(Small 트랙)입니다. 기술 보고서는 11/4에 제출했고, 리뷰를 거쳐
@@ -45,7 +45,7 @@
 | **과제** | `are_robust(model_id, problems, reasoning_effort) -> list[bool]`. 5개 모델 / 7개 구성, 호출당 160초(최종 평가에서 강제), RTX PRO 6000 1장, 오프라인, 순정 `transformers` |
 | **신호** | 은닉 상태 프로브(프롬프트 상태 프로브 + 진행(progress) 프로브). 라벨 없는 322문제 풀로 학습. 공식 라벨 80행은 개발 세트(development set)입니다. 프로브·가중치·임계값을 여기에 적합하지는 않았지만, 몇 가지 설계 선택을 이 점수를 보면서 했습니다 |
 | **결정 규칙** | robust ⇔ 예측 추론 길이 ≤ 모델별 임계값. v1/v2는 풀 중앙값, **최종 v3**는 모델이 안정적으로 푸는 풀 문제들 중 0.7분위수 |
-| **최종 테스트 세트**(주최 측, balanced accuracy) | **Main 79.6%, 1위**. Small 85.5%, 두 번째로 높은 점수. White-Box Award |
+| **최종 테스트 세트**(주최 측, balanced accuracy) | **Main 79.6%, 1위**. Small 85.5%, 두 번째로 높은 점수(동점). White-Box Award |
 | **최종 규칙 v3, 공식 80행**(개발 세트) | AUC **0.804**, 정확도 0.788, balanced accuracy **0.749** (v2: 0.763 / 0.716). 재현율 robust 49/59, non-robust 14/21 |
 | **동일한 정보에서의 화이트박스 소거 실험** | 같은 잘린 경로에서, 토큰 상한 지점의 은닉 상태는 AUC **0.817**, 그 경로들의 길이와 완료 여부만 쓰면 **0.613** (76행, 차이의 95% 신뢰구간 0.08~0.29). 프롬프트 프로브는 0.768, 같은 목표로 학습한 텍스트 전용 회귀는 0.560 (구간 0.08~0.33). 다만 문제 길이 자체(0.653, 구간 -0.07~0.32)와는 구분되지 않습니다 |
 | **프로브가 읽는 것** | 라벨이 있는 행에서는 대부분 모델 간에 공유되는 문제 난이도입니다. 같은 문제에 대한 다른 구성들의 점수가 모델 자신의 점수만큼 라벨을 맞힙니다(AUC 0.819 대 0.798) |
@@ -701,7 +701,7 @@ bash cloud/run_all.sh                   # 모델 다운로드, vLLM 샘플링, �
 
 ## 12. 인용, 감사, 라이선스
 
-이 작업을 사용하신다면 보고서와, 주최 측 요청대로 대회 논문을 인용하고 이 저장소를 링크해 주세요.
+이 작업을 사용하신다면 보고서와, 주최 측 요청대로 대회 논문을 인용하고(최종 결과를 언급할 때는 주최 측의 findings 논문도) 이 저장소를 링크해 주세요.
 
 ```bibtex
 @misc{yoo2026howlong,
@@ -712,18 +712,26 @@ bash cloud/run_all.sh                   # 모델 다운로드, vLLM 샘플링, �
   url          = {https://github.com/joon56/AIMO_-interpretability_challenge}
 }
 
-@article{stefanik2026aimointerp,
-  author       = {Michal Stef{\'{a}}nik and Philipp Mondorf and Andreas Waldis and Qianying Liu and Chuan Yang and
-                  Michal Spiegel and Josef Kuchar and Marek Kadlc{\'{\i}}k and Adam Vawda{-}Oomerjee and Chaoran Liu and
-                  Simon Frieder and Barbara Plank and Fazl Barez and Pontus Stenetorp},
-  title        = {{AIMO} Interpretability Challenge},
-  journal      = {CoRR},
-  volume       = {abs/2607.13899},
-  year         = {2026},
-  url          = {https://doi.org/10.48550/arXiv.2607.13899},
-  doi          = {10.48550/ARXIV.2607.13899},
-  eprinttype   = {arXiv},
-  eprint       = {2607.13899}
+@misc{stefanik2026aimointerp,
+  title         = {{AIMO} Interpretability Challenge},
+  author        = {Michal {\v{S}}tef{\'a}nik and Philipp Mondorf and Andreas Waldis and Michal Spiegel and Robert Belanec and
+            Chuan Yang and Maria Matveev and Jan Mazak and Qianying Liu and Markus Schepers and Josef Kucha{\v{r}} and
+            Marek Kadl{\v{c}}{\'\i}k and Adam Vawda-Oomerjee and Chaoran Liu and Simon Frieder and Barbara Plank and
+            Fazl Barez and Pontus Stenetorp},
+  year          = {2026},
+  eprint        = {2607.13899},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.AI},
+  url           = {https://arxiv.org/abs/2607.13899}
+}
+
+@misc{stefanik2027aimointerpfindings,
+  title  = {How Model Internals Predict the Reliability of Frontier Mathematical Reasoning: Findings from the 2026 {AIMO} Interpretability Challenge},
+  author = {Michal {\v{S}}tef{\'a}nik and Philipp Mondorf and Andreas Waldis and Michal Spiegel and Robert Belanec and
+            Chuan Yang and Maria Matveev and Jan Mazak and Qianying Liu and Markus Schepers and Josef Kucha{\v{r}} and
+            Marek Kadl{\v{c}}{\'\i}k and Adam Vawda-Oomerjee and Chaoran Liu and Simon Frieder and Barbara Plank and
+            Fazl Barez and Pontus Stenetorp},
+  year   = {2027}
 }
 ```
 
