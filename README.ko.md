@@ -1,23 +1,22 @@
 <div align="center">
 
-<a href="https://aimo-interp.github.io/winners.html"><img src="docs/figures/banner.png" width="100%" alt="NeurIPS 2026 AIMO Interpretability Challenge Main 트랙 1위: 최종 테스트 세트 balanced accuracy 79.6%, 참가작 31개 중 최고 점수. Main 트랙 White-Box Award. Small 트랙 85.5%, 두 번째로 높은 점수(동점). Minjoon Yoo, Yonsei University."></a>
-
 # How Long Will It Think?
 
-### 🥇 NeurIPS 2026 AIMO Interpretability Challenge, Main 트랙 1위 솔루션
+### Hidden-State Length Probes Predict the Robustness of Reasoning Models
 
-*추론 모델의 은닉 상태(hidden state)로 추론 길이를 예측해서, 수학 문제를 바꿔 말하거나 이름을 바꾸거나 방해 문장·오타를 넣어도 정답이 유지될지 맞힙니다.*
+<a href="https://aimo-interp.github.io/winners.html"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/figures/award_dark.png"><img src="docs/figures/award_light.png" width="838" alt="NeurIPS 2026 AIMO Interpretability Challenge Main 트랙 1위: 최종 테스트 세트 79.6%, 참가작 31개 중 최고 점수, Main 트랙 White-Box Award."></picture></a>
 
-[![Official results: 1st of 31](https://img.shields.io/badge/Official%20results-1st%20of%2031-f2b632?style=for-the-badge&labelColor=24324a)](https://aimo-interp.github.io/winners.html)
-[![Paper (PDF)](https://img.shields.io/badge/Paper-PDF-5b7190?style=for-the-badge&labelColor=24324a)](report/camera_ready/main.pdf)
-[![OpenReview: report #26](https://img.shields.io/badge/OpenReview-%2326-5b7190?style=for-the-badge&labelColor=24324a)](https://openreview.net/forum?id=CBg9J2fX79)
-[![Hidden states (release, 1.2 GB)](https://img.shields.io/badge/Hidden%20states-1.2%20GB-5b7190?style=for-the-badge&labelColor=24324a)](https://github.com/joon56/AIMO_-interpretability_challenge/releases/tag/hidden-states-v1)
+[![Paper (PDF)](https://img.shields.io/badge/paper-PDF-5b7190)](report/camera_ready/main.pdf)
+[![OpenReview: report #26](https://img.shields.io/badge/OpenReview-%2326-5b7190)](https://openreview.net/forum?id=CBg9J2fX79)
+[![Hidden states (release, 1.2 GB)](https://img.shields.io/badge/hidden%20states-1.2%20GB-5b7190)](https://github.com/joon56/AIMO_-interpretability_challenge/releases/tag/hidden-states-v1)
+[![Official results, 16 Dec 2026](https://img.shields.io/badge/official%20results-16%20Dec%202026-5b7190)](https://aimo-interp.github.io/winners.html)
+[![License: MIT](https://img.shields.io/badge/license-MIT-5b7190)](LICENSE)
 
 [English](README.md) · **한국어**
 
 </div>
 
-**결과.** 최종 테스트 세트에서 79.6%를 기록해 **Main 트랙 참가작 31개 중 가장 높은 점수**를 받았고, Main 트랙의 **White-Box Award**도
+**결과.** **Main 트랙 1위**입니다. 최종 테스트 세트에서 79.6%로 참가작 31개 중 가장 높은 점수를 받았고, Main 트랙의 **White-Box Award**도
 받았습니다. 모델 내부 신호를 쓰면서 그 신호가 중요하다는 것을 소거 실험으로 보인 방법 가운데 순위가 가장 높은 방법에 주는 상입니다
 ([공식 결과](https://aimo-interp.github.io/winners.html), 2026-12-16). 같은 방법이 Small 트랙에서는 85.5%로, 참가작 40개 중 두 번째로 높은
 점수(동점)를 기록했습니다. 주최 측은 이 방법을 이렇게 요약했습니다(영어 원문을 옮김).

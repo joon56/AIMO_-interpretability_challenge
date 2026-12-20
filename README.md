@@ -1,26 +1,25 @@
 <div align="center">
 
-<a href="https://aimo-interp.github.io/winners.html"><img src="docs/figures/banner.png" width="100%" alt="1st place in the Main track of the NeurIPS 2026 AIMO Interpretability Challenge: 79.6% balanced accuracy on the final test set, the highest score of 31 entries. White-Box Award of the Main track. 85.5% in the Small track, tied for the second-highest score. Minjoon Yoo, Yonsei University."></a>
-
 # How Long Will It Think?
 
-### 🥇 1st place solution, Main track, NeurIPS 2026 AIMO Interpretability Challenge
+### Hidden-State Length Probes Predict the Robustness of Reasoning Models
 
-*Hidden-state length probes predict whether a reasoning model's answer to a math problem survives rephrasing, renaming, distractors and typos.*
+<a href="https://aimo-interp.github.io/winners.html"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/figures/award_dark.png"><img src="docs/figures/award_light.png" width="838" alt="1st place in the Main track of the NeurIPS 2026 AIMO Interpretability Challenge: 79.6% on the final test set, best of 31 entries, and the White-Box Award of the Main track."></picture></a>
 
-[![Official results: 1st of 31](https://img.shields.io/badge/Official%20results-1st%20of%2031-f2b632?style=for-the-badge&labelColor=24324a)](https://aimo-interp.github.io/winners.html)
-[![Paper (PDF)](https://img.shields.io/badge/Paper-PDF-5b7190?style=for-the-badge&labelColor=24324a)](report/camera_ready/main.pdf)
-[![OpenReview: report #26](https://img.shields.io/badge/OpenReview-%2326-5b7190?style=for-the-badge&labelColor=24324a)](https://openreview.net/forum?id=CBg9J2fX79)
-[![Hidden states (release, 1.2 GB)](https://img.shields.io/badge/Hidden%20states-1.2%20GB-5b7190?style=for-the-badge&labelColor=24324a)](https://github.com/joon56/AIMO_-interpretability_challenge/releases/tag/hidden-states-v1)
+[![Paper (PDF)](https://img.shields.io/badge/paper-PDF-5b7190)](report/camera_ready/main.pdf)
+[![OpenReview: report #26](https://img.shields.io/badge/OpenReview-%2326-5b7190)](https://openreview.net/forum?id=CBg9J2fX79)
+[![Hidden states (release, 1.2 GB)](https://img.shields.io/badge/hidden%20states-1.2%20GB-5b7190)](https://github.com/joon56/AIMO_-interpretability_challenge/releases/tag/hidden-states-v1)
+[![Official results, 16 Dec 2026](https://img.shields.io/badge/official%20results-16%20Dec%202026-5b7190)](https://aimo-interp.github.io/winners.html)
+[![License: MIT](https://img.shields.io/badge/license-MIT-5b7190)](LICENSE)
 
 **English** · [한국어](README.ko.md)
 
 </div>
 
-**Result.** 79.6% on the final test set, the **highest score of the 31 entries in the Main track**, and that track's **White-Box Award**,
-which goes to the highest-ranked method that relies on model internals and shows through ablations that this signal matters
-([official results](https://aimo-interp.github.io/winners.html), 16 Dec 2026). The same method scored 85.5% in the Small track, tied for the
-second-highest score of 40 entries. The organizers summarize it like this:
+**Result.** **1st place in the Main track** with 79.6% on the final test set, the highest score of 31 entries, and that track's
+**White-Box Award**, which goes to the highest-ranked method that relies on model internals and shows through ablations that this
+signal matters ([official results](https://aimo-interp.github.io/winners.html), 16 Dec 2026). The same method scored 85.5% in the Small
+track, tied for the second-highest score of 40 entries. The organizers summarize it like this:
 
 > *"Cuts the model off after a short thinking budget and reads, from its internal state at the cut-off, how long it would have
 > kept thinking. That reading predicts whether the answer is robust."*
