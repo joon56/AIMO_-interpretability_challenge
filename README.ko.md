@@ -1,51 +1,50 @@
 <div align="center">
 
-# 🔎 은닉 상태(hidden state)에서 강건성을 읽어내다
+<a href="https://aimo-interp.github.io/winners.html"><img src="docs/figures/banner.png" width="100%" alt="NeurIPS 2026 AIMO Interpretability Challenge Main 트랙 1위: 최종 테스트 세트 balanced accuracy 79.6%, 참가작 31개 중 최고 점수. Main 트랙 White-Box Award. Small 트랙 85.5%, 두 번째로 높은 점수(동점). Minjoon Yoo, Yonsei University."></a>
 
-### NeurIPS 2026 **AIMO Interpretability Challenge** 화이트박스 솔루션
+# How Long Will It Think?
 
-*추론 모델의 내부 활성(activation)만으로, 수학 문제를 바꿔 말하거나(rephrase) 이름을 바꾸거나 방해 문장·오타를 넣어도 그 모델의 정답이 유지될지 예측합니다.*
+### 🥇 NeurIPS 2026 AIMO Interpretability Challenge, Main 트랙 1위 솔루션
 
-🥇 **Main 트랙 1위** (최종 테스트 세트 balanced accuracy 79.6%) · **White-Box Award** · Small 트랙 85.5%, 두 번째로 높은 점수(동점) ([공식 결과](https://aimo-interp.github.io/winners.html))
+*추론 모델의 은닉 상태(hidden state)로 추론 길이를 예측해서, 수학 문제를 바꿔 말하거나 이름을 바꾸거나 방해 문장·오타를 넣어도 정답이 유지될지 맞힙니다.*
 
-<br>
-
-[![Main track](https://img.shields.io/badge/Main%20track-1st%20place%2C%2079.6%25-d4a017)](https://aimo-interp.github.io/winners.html)
-[![Award](https://img.shields.io/badge/award-White--Box%20Award-8a2be2)](https://aimo-interp.github.io/winners.html)
-[![Competition](https://img.shields.io/badge/NeurIPS%202026-AIMO%20Interpretability%20Challenge-6f42c1)](https://aimo-interp.github.io/)
-[![Tracks](https://img.shields.io/badge/tracks-Main%20%2B%20Small-orange)](#1-대회-소개)
-[![Signal](https://img.shields.io/badge/signal-hidden--state%20probes-2a9d8f)](#3-방법)
-[![Python](https://img.shields.io/badge/python-3.13-3776AB?logo=python&logoColor=white)](requirements.txt)
-[![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+[![Official results: 1st of 31](https://img.shields.io/badge/Official%20results-1st%20of%2031-f2b632?style=for-the-badge&labelColor=24324a)](https://aimo-interp.github.io/winners.html)
+[![Paper (PDF)](https://img.shields.io/badge/Paper-PDF-5b7190?style=for-the-badge&labelColor=24324a)](report/camera_ready/main.pdf)
+[![OpenReview: report #26](https://img.shields.io/badge/OpenReview-%2326-5b7190?style=for-the-badge&labelColor=24324a)](https://openreview.net/forum?id=CBg9J2fX79)
+[![Hidden states (release, 1.2 GB)](https://img.shields.io/badge/Hidden%20states-1.2%20GB-5b7190?style=for-the-badge&labelColor=24324a)](https://github.com/joon56/AIMO_-interpretability_challenge/releases/tag/hidden-states-v1)
 
 [English](README.md) · **한국어**
 
 </div>
 
-> **한 문단 요약.** 대회는 "추론 모델 + 수학 문제" 쌍마다, 문제를 변형해도 모델의 정확도가 유지되는지를 맞히라고 합니다.
-> 우리는 공식 *robust / non-robust* 라벨이 대체로 **"모델이 그 문제를 얼마나 안정적으로 푸는가"** 를 따라가며, 모델 자신의
-> **추론 길이**(평소 길이 대비 상대값)가 같은 경로에서 구한 정답률보다 라벨을 더 잘 맞힌다는 것을 확인했습니다(오라클 AUC 0.84, 정답률은 0.63).
-> 그래서 모델의 **은닉 상태**로 추론 길이를 예측합니다. 프롬프트에 대한 한 번의 forward pass, 그리고 제한 시간 안에 샘플링한
-> 부분 추론 경로의 은닉 상태를 사용하고, 모델 고유의 평균 길이로 중심화한 뒤 모델별 임계값에서 자릅니다.
->
-> **최종 결과(2026-12-16).** 최종 테스트 세트에서 지정 제출물은 balanced accuracy 기준 **Main 트랙 79.6%(1위)**,
-> **Small 트랙 85.5%(두 번째로 높은 점수, 동점)** 를 기록했고, 이 방법은 **White-Box Award** 를 받았습니다
-> ([공식 결과](https://aimo-interp.github.io/winners.html)).
->
-> **현황(2026-12).** 최종 제출물은 **v3-main**(Main 트랙)과 **v3-small**(Small 트랙)입니다. 기술 보고서는 11/4에 제출했고, 리뷰를 거쳐
-> 수정했습니다. **최종본(camera-ready)** 은 [`report/camera_ready/`](report/camera_ready/)에, 제출 당시 버전은 [`report/`](report/)에
-> 있습니다. 은닉 상태 덤프는 [릴리스](https://github.com/joon56/AIMO_-interpretability_challenge/releases/tag/hidden-states-v1)로 공개해서 모든 프로브를 CPU에서 다시 학습할 수 있습니다.
-> **리뷰에서 이 글의 첫 버전에 오류가 발견되었습니다. 본문 전체에서 고쳤고 [리뷰 후 정정](#리뷰-후-정정)에 모아 두었습니다.**
-> 아래 본문은 첫 버전(v1)부터 최종 버전(v3)까지 순서대로 서술합니다.
+**결과.** 최종 테스트 세트에서 79.6%를 기록해 **Main 트랙 참가작 31개 중 가장 높은 점수**를 받았고, Main 트랙의 **White-Box Award**도
+받았습니다. 모델 내부 신호를 쓰면서 그 신호가 중요하다는 것을 소거 실험으로 보인 방법 가운데 순위가 가장 높은 방법에 주는 상입니다
+([공식 결과](https://aimo-interp.github.io/winners.html), 2026-12-16). 같은 방법이 Small 트랙에서는 85.5%로, 참가작 40개 중 두 번째로 높은
+점수(동점)를 기록했습니다. 주최 측은 이 방법을 이렇게 요약했습니다(영어 원문을 옮김).
+
+> *"짧은 사고 예산이 끝나면 모델을 멈추고, 멈춘 시점의 내부 상태에서 모델이 얼마나 더 오래 생각했을지를 읽어 냅니다. 이렇게 읽은 값으로
+> 답이 강건한지 예측합니다."*
+
+**한 문단 요약.** 대회는 "추론 모델 + 수학 문제" 쌍마다, 문제를 변형해도 모델의 정확도가 유지되는지를 맞히라고 합니다.
+우리는 공식 *robust / non-robust* 라벨이 대체로 **"모델이 그 문제를 얼마나 안정적으로 푸는가"** 를 따라가며, 모델 자신의
+**추론 길이**(평소 길이 대비 상대값)가 같은 경로에서 구한 정답률보다 라벨을 더 잘 맞힌다는 것을 확인했습니다(오라클 AUC 0.84, 정답률은 0.63).
+그래서 모델의 **은닉 상태**로 추론 길이를 예측합니다. 프롬프트에 대한 한 번의 forward pass, 그리고 제한 시간 안에 샘플링한
+부분 추론 경로의 은닉 상태를 사용하고, 모델 고유의 평균 길이로 중심화한 뒤 모델별 임계값에서 자릅니다.
+
+**저장소 내용.** 최종 제출물 **v3-main**(Main 트랙)과 **v3-small**(Small 트랙), 기술 보고서의 [최종본(camera-ready)](report/camera_ready/)
+(11/4에 제출한 버전은 [`report/`](report/)에 있습니다), 그리고 모든 프로브를 CPU에서 다시 학습할 수 있도록 공개한 은닉 상태 덤프
+[릴리스](https://github.com/joon56/AIMO_-interpretability_challenge/releases/tag/hidden-states-v1)입니다.
+리뷰에서 이 글의 첫 버전에 오류가 발견되어 본문 전체에서 고쳤고, [리뷰 후 정정](#리뷰-후-정정)에 모아 두었습니다.
+아래 본문은 첫 버전(v1)부터 최종 버전(v3)까지 순서대로 서술합니다.
 
 ## 한눈에 보기
 
 | | |
 |---|---|
+| 🥇 **최종 테스트 세트**(주최 측 채점, balanced accuracy) | **Main 트랙 79.6%, 참가작 31개 중 1위**, Main 트랙 White-Box Award. Small 트랙 85.5%, 참가작 40개 중 두 번째로 높은 점수(동점) |
 | **과제** | `are_robust(model_id, problems, reasoning_effort) -> list[bool]`. 5개 모델 / 7개 구성, 호출당 160초(최종 평가에서 강제), RTX PRO 6000 1장, 오프라인, 순정 `transformers` |
 | **신호** | 은닉 상태 프로브(프롬프트 상태 프로브 + 진행(progress) 프로브). 라벨 없는 322문제 풀로 학습. 공식 라벨 80행은 개발 세트(development set)입니다. 프로브·가중치·임계값을 여기에 적합하지는 않았지만, 몇 가지 설계 선택을 이 점수를 보면서 했습니다 |
 | **결정 규칙** | robust ⇔ 예측 추론 길이 ≤ 모델별 임계값. v1/v2는 풀 중앙값, **최종 v3**는 모델이 안정적으로 푸는 풀 문제들 중 0.7분위수 |
-| **최종 테스트 세트**(주최 측, balanced accuracy) | **Main 79.6%, 1위**. Small 85.5%, 두 번째로 높은 점수(동점). White-Box Award |
 | **최종 규칙 v3, 공식 80행**(개발 세트) | AUC **0.804**, 정확도 0.788, balanced accuracy **0.749** (v2: 0.763 / 0.716). 재현율 robust 49/59, non-robust 14/21 |
 | **동일한 정보에서의 화이트박스 소거 실험** | 같은 잘린 경로에서, 토큰 상한 지점의 은닉 상태는 AUC **0.817**, 그 경로들의 길이와 완료 여부만 쓰면 **0.613** (76행, 차이의 95% 신뢰구간 0.08~0.29). 프롬프트 프로브는 0.768, 같은 목표로 학습한 텍스트 전용 회귀는 0.560 (구간 0.08~0.33). 다만 문제 길이 자체(0.653, 구간 -0.07~0.32)와는 구분되지 않습니다 |
 | **프로브가 읽는 것** | 라벨이 있는 행에서는 대부분 모델 간에 공유되는 문제 난이도입니다. 같은 문제에 대한 다른 구성들의 점수가 모델 자신의 점수만큼 라벨을 맞힙니다(AUC 0.819 대 0.798) |

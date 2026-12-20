@@ -1,54 +1,52 @@
 <div align="center">
 
-# 🔎 Reading Robustness off the Hidden States
+<a href="https://aimo-interp.github.io/winners.html"><img src="docs/figures/banner.png" width="100%" alt="1st place in the Main track of the NeurIPS 2026 AIMO Interpretability Challenge: 79.6% balanced accuracy on the final test set, the highest score of 31 entries. White-Box Award of the Main track. 85.5% in the Small track, tied for the second-highest score. Minjoon Yoo, Yonsei University."></a>
 
-### A white-box solution to the NeurIPS 2026 **AIMO Interpretability Challenge**
+# How Long Will It Think?
 
-*Predict, from a reasoning model's own activations, whether its answer to a math problem survives rephrasing, renaming, distractors and typos.*
+### 🥇 1st place solution, Main track, NeurIPS 2026 AIMO Interpretability Challenge
 
-🥇 **1st place in the Main track** (79.6% balanced accuracy on the final test set) · **White-Box Award** · Small track 85.5%, tied for the second-highest score ([official results](https://aimo-interp.github.io/winners.html))
+*Hidden-state length probes predict whether a reasoning model's answer to a math problem survives rephrasing, renaming, distractors and typos.*
 
-<br>
-
-[![Main track](https://img.shields.io/badge/Main%20track-1st%20place%2C%2079.6%25-d4a017)](https://aimo-interp.github.io/winners.html)
-[![Award](https://img.shields.io/badge/award-White--Box%20Award-8a2be2)](https://aimo-interp.github.io/winners.html)
-[![Competition](https://img.shields.io/badge/NeurIPS%202026-AIMO%20Interpretability%20Challenge-6f42c1)](https://aimo-interp.github.io/)
-[![Tracks](https://img.shields.io/badge/tracks-Main%20%2B%20Small-orange)](#1-the-challenge)
-[![Signal](https://img.shields.io/badge/signal-hidden--state%20probes-2a9d8f)](#3-method)
-[![Python](https://img.shields.io/badge/python-3.13-3776AB?logo=python&logoColor=white)](requirements.txt)
-[![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+[![Official results: 1st of 31](https://img.shields.io/badge/Official%20results-1st%20of%2031-f2b632?style=for-the-badge&labelColor=24324a)](https://aimo-interp.github.io/winners.html)
+[![Paper (PDF)](https://img.shields.io/badge/Paper-PDF-5b7190?style=for-the-badge&labelColor=24324a)](report/camera_ready/main.pdf)
+[![OpenReview: report #26](https://img.shields.io/badge/OpenReview-%2326-5b7190?style=for-the-badge&labelColor=24324a)](https://openreview.net/forum?id=CBg9J2fX79)
+[![Hidden states (release, 1.2 GB)](https://img.shields.io/badge/Hidden%20states-1.2%20GB-5b7190?style=for-the-badge&labelColor=24324a)](https://github.com/joon56/AIMO_-interpretability_challenge/releases/tag/hidden-states-v1)
 
 **English** · [한국어](README.ko.md)
 
 </div>
 
-> **In one paragraph.** For a given reasoning model and a math problem, the challenge asks whether the model's accuracy will
-> hold up when the problem is perturbed. We found that the official *robust / non-robust* label largely tracks **how reliably
-> the model solves the problem**, and that the **length of the model's own reasoning**, relative to its typical length, predicts
-> the label better than the solve rate from the same traces (oracle AUC 0.84, versus 0.63). So we predict each model's reasoning length
-> from its **hidden states** -- one forward pass over the prompt, plus the hidden states of the partial reasoning traces it
-> samples inside the time budget -- center it on the model's typical length, and cut at a per-model threshold.
->
-> **Final result (16 Dec 2026).** On the final test set the nominated bundles reached balanced accuracy **79.6% in the Main
-> track (1st place)** and **85.5% in the Small track (tied for the second-highest score)**, and the method received a **White-Box Award**
-> ([official results](https://aimo-interp.github.io/winners.html)).
->
-> **Status (Dec 2026).** Final submissions: **v3-main** (Main track) and **v3-small** (Small track). The technical report was
-> submitted on 4 Nov, reviewed and revised: the **camera-ready version** is in [`report/camera_ready/`](report/camera_ready/),
-> and the submitted version stays in [`report/`](report/). The hidden-state dumps are published as a
-> [release](https://github.com/joon56/AIMO_-interpretability_challenge/releases/tag/hidden-states-v1), so every probe can be retrained on a CPU.
-> **Review found errors in the first version of this write-up. They are corrected throughout and listed in
-> [Corrections after review](#corrections-after-review).** The sections below tell the story in order, from the first
-> version (v1) to the final one (v3).
+**Result.** 79.6% on the final test set, the **highest score of the 31 entries in the Main track**, and that track's **White-Box Award**,
+which goes to the highest-ranked method that relies on model internals and shows through ablations that this signal matters
+([official results](https://aimo-interp.github.io/winners.html), 16 Dec 2026). The same method scored 85.5% in the Small track, tied for the
+second-highest score of 40 entries. The organizers summarize it like this:
+
+> *"Cuts the model off after a short thinking budget and reads, from its internal state at the cut-off, how long it would have
+> kept thinking. That reading predicts whether the answer is robust."*
+
+**In one paragraph.** For a given reasoning model and a math problem, the challenge asks whether the model's accuracy will
+hold up when the problem is perturbed. We found that the official *robust / non-robust* label largely tracks **how reliably
+the model solves the problem**, and that the **length of the model's own reasoning**, relative to its typical length, predicts
+the label better than the solve rate from the same traces (oracle AUC 0.84, versus 0.63). So we predict each model's reasoning length
+from its **hidden states** -- one forward pass over the prompt, plus the hidden states of the partial reasoning traces it
+samples inside the time budget -- center it on the model's typical length, and cut at a per-model threshold.
+
+**What is here.** The final submissions **v3-main** (Main track) and **v3-small** (Small track); the
+[camera-ready report](report/camera_ready/) (the version submitted on 4 Nov stays in [`report/`](report/)); and the hidden-state
+dumps as a [release](https://github.com/joon56/AIMO_-interpretability_challenge/releases/tag/hidden-states-v1), so every probe can be retrained on a CPU.
+Review found errors in the first version of this write-up; they are corrected throughout and listed in
+[Corrections after review](#corrections-after-review). The sections below tell the story in order, from the first version (v1)
+to the final one (v3).
 
 ## At a glance
 
 | | |
 |---|---|
+| 🥇 **Final test set** (scored by the organizers, balanced accuracy) | **Main track 79.6%, 1st of 31 entries**, and the track's White-Box Award; Small track 85.5%, tied for the second-highest score of 40 entries |
 | **Task** | `are_robust(model_id, problems, reasoning_effort) -> list[bool]` for 5 models / 7 configurations, 160 s per call (enforced in the final evaluation) on one RTX PRO 6000, offline, plain `transformers` |
 | **Signal** | hidden-state probes (prompt-state probe + progress probe), trained on a label-free pool of 322 problems; the 80 official labelled rows are a development set (no probe, weight or threshold is fitted to them, but several choices were made with their scores in view) |
 | **Decision** | robust $\Leftrightarrow$ predicted reasoning length $\le$ a per-model threshold: the pool median (v1/v2), refined in the **final v3** to the 0.7-quantile among the pool problems the model reliably solves |
-| **Final test set** (organizers, balanced accuracy) | **Main 79.6%, 1st place**; Small 85.5%, tied for the second-highest score; White-Box Award |
 | **Final rule v3 on the 80 official rows** (development set) | AUC **0.804**, accuracy 0.788, balanced accuracy **0.749** (v2: 0.763 / 0.716); recall 49/59 robust, 14/21 non-robust |
 | **White-box ablation on identical information** | on the same truncated traces, the hidden state at the token cap reaches AUC **0.817** vs **0.613** for the lengths and finish flags of those traces (76 rows, 95% CI of the gap 0.08-0.29); the prompt probe reaches 0.768 vs 0.560 for a text-only regressor with the same target (CI 0.08-0.33), but cannot be separated from raw problem length (0.653, CI -0.07 to 0.32) |
 | **What the probes read** | on the labelled rows, mostly problem difficulty shared across models: the other configurations' score on the same problem predicts the label as well as the model's own (AUC 0.819 vs 0.798) |
